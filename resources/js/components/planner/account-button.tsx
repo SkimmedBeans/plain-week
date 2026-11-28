@@ -7,7 +7,10 @@ import {
     Info,
     Keyboard,
     LogIn,
+    Monitor,
+    Moon,
     RefreshCw,
+    Sun,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { InstallAppMenuItem } from '@/components/install-app/install-app-menu-item';
@@ -21,6 +24,8 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuShortcut,
     DropdownMenuTrigger,
@@ -31,6 +36,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import { useVisibleSyncStatus } from '@/hooks/use-visible-sync-status';
 import { landingStore } from '@/lib/landing';
@@ -106,6 +112,39 @@ function ShortcutsMenuItem() {
                 <ShortcutHint action="general.help" />
             </DropdownMenuShortcut>
         </DropdownMenuItem>
+    );
+}
+
+function AppearanceMenuItems() {
+    const { appearance, updateAppearance } = useAppearance();
+
+    return (
+        <DropdownMenuRadioGroup
+            aria-label={t('settings.nav.appearance')}
+            value={appearance}
+        >
+            <DropdownMenuRadioItem
+                value="light"
+                onSelect={() => updateAppearance('light')}
+            >
+                <Sun />
+                {t('settings.appearance.light')}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+                value="dark"
+                onSelect={() => updateAppearance('dark')}
+            >
+                <Moon />
+                {t('settings.appearance.dark')}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+                value="system"
+                onSelect={() => updateAppearance('system')}
+            >
+                <Monitor />
+                {t('settings.appearance.system')}
+            </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
     );
 }
 
@@ -200,6 +239,8 @@ function UserAccountMenu({ user }: { user: User }) {
                 )}
                 <UserMenuContent user={user} />
                 <DropdownMenuSeparator />
+                <AppearanceMenuItems />
+                <DropdownMenuSeparator />
                 <ShortcutsMenuItem />
                 <AccountVersion />
             </DropdownMenuContent>
@@ -256,6 +297,9 @@ function GuestMenuItems({ withSignUp }: { withSignUp: boolean }) {
             )}
             <SendFeedbackMenuItem />
             <InstallAppMenuItem />
+            <DropdownMenuSeparator />
+            <AppearanceMenuItems />
+            <DropdownMenuSeparator />
             <ShortcutsMenuItem />
             <AccountVersion />
         </>

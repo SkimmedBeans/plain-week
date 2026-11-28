@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.53] - 2026-11-28
+
+- Add Light, Dark and System with icons to the planner account menu for guests and signed-in users.
+
 ## [0.4.52] - 2026-11-27
 
 - Add three matching dots to the task menu in phone Move tasks mode so the same button supports dragging and tapping.
@@ -1075,7 +1079,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.52...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.53...HEAD
+[0.4.53]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.52...v0.4.53
 [0.4.52]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.51...v0.4.52
 [0.4.51]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.50...v0.4.51
 [0.4.50]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.49...v0.4.50
