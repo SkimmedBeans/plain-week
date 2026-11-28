@@ -327,18 +327,31 @@ function reassignPositions(order: SomedayList[]): SomedayList[] {
 export async function moveList(
     id: string,
     direction: -1 | 1,
+    { visibleOnly = false } = {},
 ): Promise<SomedayList | null> {
     return writeLists(async () => {
         const live = (await db.someday_lists.toArray())
             .filter((list) => list.deleted_at === null)
             .sort(compareListOrder);
         const from = live.findIndex((list) => list.id === id);
-        const to = from + direction;
-
-        if (from === -1 || to < 0 || to >= live.length) {
+        const list = live[from];
+        if (!list || (visibleOnly && list.archived)) {
+            return { rows: [], result: null };
+        }
+        const neighbors = visibleOnly
+            ? live.filter(
+                  (item) =>
+                      !item.archived &&
+                      (typeof item.note === 'string') ===
+                          (typeof list.note === 'string'),
+              )
+            : live;
+        const neighbor = neighbors[neighbors.indexOf(list) + direction];
+        if (!neighbor) {
             return { rows: [], result: null };
         }
 
+        const to = live.indexOf(neighbor);
         const order = [...live];
         [order[from], order[to]] = [order[to], order[from]];
         const rows = reassignPositions(order);

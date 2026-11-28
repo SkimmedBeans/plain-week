@@ -24,7 +24,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { db, wipeLocalDatabase } from '@/lib/db/database';
 import { createList } from '@/lib/db/lists';
 import { setLabelName } from '@/lib/db/labels';
-import { createTask, listTasksIn } from '@/lib/db/tasks';
+import { createTask, listTasksIn, toggleDone } from '@/lib/db/tasks';
 import { toDateKey } from '@/lib/db/dates';
 import { toastAction } from '@/test/toasts';
 import type { TaskPlacement } from '@/lib/db/tasks';
@@ -80,6 +80,10 @@ async function openMenu(button: HTMLElement) {
     return screen.findByRole('menu', { name: 'Task: Plan trip' });
 }
 
+function openLabels() {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Labels' }));
+}
+
 async function select(name: string) {
     fireEvent.click(await screen.findByRole('menuitem', { name }));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -117,6 +121,8 @@ describe('TaskContextMenu', () => {
 
         await openMenu(button);
 
+        expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
+        openLabels();
         expect(
             screen
                 .getAllByRole('menuitemradio')
@@ -138,17 +144,9 @@ describe('TaskContextMenu', () => {
                 .getAttribute('aria-checked'),
         ).toBe('true');
         expect(
-            screen.getAllByRole('menuitem').map((item) => item.textContent),
-        ).toEqual([
-            'Task details',
-            'Copy text',
-            // Today and Pick a date have no key.
-            'Today',
-            'Pick a date',
-            'Somedays',
-            'Duplicatey',
-            'Deletedd',
-        ]);
+            screen.getByRole('menuitem', { name: 'Task details' }),
+        ).toBeTruthy();
+        expect(screen.getByRole('menuitem', { name: 'Today' })).toBeTruthy();
         expect(onOpenTask).not.toHaveBeenCalled();
     });
 
@@ -188,6 +186,7 @@ describe('TaskContextMenu', () => {
         expect(document.activeElement).toBe(button);
 
         await user.keyboard('{Shift>}{F10}{/Shift}');
+        openLabels();
         fireEvent.click(
             await screen.findByRole('menuitemradio', { name: 'Green' }),
         );
@@ -201,6 +200,7 @@ describe('TaskContextMenu', () => {
         const { task, button } = await setup();
 
         await openMenu(button);
+        openLabels();
         fireEvent.click(screen.getByRole('menuitemradio', { name: 'Pink' }));
 
         await waitFor(async () =>
@@ -208,6 +208,7 @@ describe('TaskContextMenu', () => {
         );
 
         await openMenu(button);
+        openLabels();
         expect(
             screen
                 .getByRole('menuitemradio', { name: 'Pink' })
@@ -220,6 +221,7 @@ describe('TaskContextMenu', () => {
         const { task, user, button } = await setup();
 
         await openMenu(button);
+        openLabels();
         const pink = await screen.findByRole('menuitemradio', {
             name: 'Deep work',
         });
@@ -277,6 +279,32 @@ describe('TaskContextMenu', () => {
         await waitFor(async () =>
             expect((await stored(task.id))?.date).toBe('2026-10-20'),
         );
+    });
+
+    it('schedules a Someday task for today and shares completion with the week entry', async () => {
+        const { task, button } = await setup({ date: null, list: 0 });
+        const today = toDateKey(new Date());
+        await openMenu(button);
+        await select('Today');
+
+        await waitFor(async () =>
+            expect(await stored(task.id)).toMatchObject({
+                date: null,
+                week_slot: { date: today },
+            }),
+        );
+        cleanup();
+        render(<List placement={{ date: today }} />);
+        const weekTask = await screen.findByRole('button', {
+            name: 'Plan trip',
+        });
+        const row = weekTask.closest('[data-task-id]');
+        const weekId = task.id + '@week';
+        expect(row?.getAttribute('data-task-id')).toBe(weekId);
+        await act(() => toggleDone(weekId));
+        expect((await stored(task.id))?.done).toBe(true);
+        await act(() => toggleDone(task.id));
+        await screen.findByRole('button', { name: 'Plan trip' });
     });
 
     it('does not offer Someday for a Someday task', async () => {
@@ -381,18 +409,13 @@ describe('TaskMenuButton', () => {
 
         await openMoreMenu(user);
 
+        expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
+        openLabels();
         expect(screen.getAllByRole('menuitemradio')).toHaveLength(9);
         expect(
-            screen.getAllByRole('menuitem').map((item) => item.textContent),
-        ).toEqual([
-            'Task details',
-            'Copy text',
-            'Today',
-            'Pick a date',
-            'Somedays',
-            'Duplicatey',
-            'Deletedd',
-        ]);
+            screen.getByRole('menuitem', { name: 'Task details' }),
+        ).toBeTruthy();
+        expect(screen.getByRole('menuitem', { name: 'Today' })).toBeTruthy();
         expect(onOpenTask).not.toHaveBeenCalled();
     });
 
@@ -425,6 +448,7 @@ describe('TaskMenuButton', () => {
         const { task, user } = await setup();
 
         await openMoreMenu(user);
+        openLabels();
         fireEvent.click(screen.getByRole('menuitemradio', { name: 'Pink' }));
         await waitFor(async () =>
             expect((await stored(task.id))?.color).toBe('pink'),

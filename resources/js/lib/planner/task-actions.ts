@@ -80,7 +80,7 @@ export function nextWeekMove(task: Task): MoveTaskInput {
 }
 
 /** To today. The day is read when the action runs, like the other moves. */
-export function todayMove(): MoveTaskInput {
+export function todayMove(): { date: string } {
     return { date: toDateKey(new Date()) };
 }
 

@@ -181,6 +181,7 @@ describe('Recurring task rows', () => {
         const { button, id, seriesId } = await setup();
 
         await openMenu(button);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Labels' }));
         fireEvent.click(
             await screen.findByRole('menuitemradio', { name: 'Pink' }),
         );

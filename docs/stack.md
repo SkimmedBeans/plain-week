@@ -121,7 +121,7 @@ Browser QA for UI changes runs against a production build, so the service worker
    weekly planner that feels like paper."): press `[data-test="landing-start"]` first, or set `localStorage`
    `plain-week.landing-dismissed`. On a desktop viewport (1024px+, fine pointer) the first visit that doesn't show the
    landing card opens the install mobile app card (dialog named "Plain Week on your phone"): press
-   `[data-test="install-app-done"]`, or set `localStorage` `plain-week.install-app-seen`; its account menu item is
+   `[data-test="install-app-done"]`, or set `localStorage` `plain-week.install-app-seen`; the install button under Settings › Agents and apps uses
    `[data-test="install-mobile-app"]`. Signed in with the MCP server on, the first load that doesn't show the landing
    card opens the MCP announcement card (dialog named "Your AI agent can plan your week") instead of the install card:
    press `[data-test="mcp-announcement-dismiss"]`, or set `localStorage` `plain-week.mcp-announcement-seen`. The

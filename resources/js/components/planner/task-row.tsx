@@ -470,8 +470,8 @@ export function TaskRow({
         }
     };
 
-    const [addingToDay, setAddingToDay] = useState(false);
-    const pickerDate = addingToDay ? task.week_slot?.date : task.date;
+    const schedulesSomeday = task.kind === 'task' && task.date === null;
+    const pickerDate = schedulesSomeday ? task.week_slot?.date : task.date;
     const actions: TaskContextMenuActions = {
         onOpenCard: () => onOpen(task.id),
         onToggleDone: belowLg ? () => void onToggleDone(task.id) : undefined,
@@ -486,19 +486,13 @@ export function TaskRow({
         },
         onMoveToToday: () => {
             const move = todayMove();
-            if (move.date !== task.date) {
+            if (schedulesSomeday) {
+                void scheduleWithUndo(task.id, move.date);
+            } else if (move.date !== task.date) {
                 void moveWithUndo(task.id, move);
             }
         },
-        onAddToDay:
-            task.kind === 'task' && task.date === null
-                ? () => {
-                      setAddingToDay(true);
-                      window.setTimeout(() => setPickDateOpen(true), 0);
-                  }
-                : undefined,
         onPickDate: () => {
-            setAddingToDay(false);
             // The context menu's dismissal click would otherwise be read as an
             // outside click by the popover's dismiss layer, closing it
             // instantly. Open on the next tick so that click has settled first.
@@ -860,7 +854,7 @@ export function TaskRow({
                             onMonthChange={setPickDateMonth}
                             onSelect={(date) => {
                                 setPickDateOpen(false);
-                                if (date && addingToDay) {
+                                if (date && schedulesSomeday) {
                                     void scheduleWithUndo(
                                         task.id,
                                         toDateKey(date),

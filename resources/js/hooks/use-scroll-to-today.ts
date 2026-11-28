@@ -9,6 +9,14 @@ const PIN_MS = 3000;
 /** Anything the user does to the page ends the pin. */
 const USER_INPUT = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
 
+export function scrollToToday(today: HTMLElement, animate = true): void {
+    today.scrollIntoView({
+        block: 'start',
+        behavior:
+            animate && !matches(REDUCED_MOTION_QUERY) ? 'smooth' : 'instant',
+    });
+}
+
 function matches(query: string): boolean {
     return window.matchMedia?.(query).matches ?? false;
 }
@@ -96,10 +104,7 @@ export function useScrollToToday(
         }
 
         const smooth = !opening && !matches(REDUCED_MOTION_QUERY);
-        today.scrollIntoView({
-            block: 'start',
-            behavior: smooth ? 'smooth' : 'instant',
-        });
+        scrollToToday(today, smooth);
 
         return smooth ? undefined : pinToday(grid, today);
     }, [container, weekStartKey, showsToday, ready]);

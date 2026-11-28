@@ -9,9 +9,10 @@ import {
     EllipsisVertical,
     ListPlus,
     ListTree,
+    Tag,
     Trash2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
     ComponentType,
     KeyboardEvent,
@@ -49,6 +50,7 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useIsBelowLg } from '@/hooks/use-mobile';
 import { useMenuShortcuts } from '@/hooks/use-menu-shortcuts';
 import { useSomedayLists } from '@/hooks/use-tasks';
 import { useTaskColorName } from '@/hooks/use-task-labels';
@@ -70,7 +72,6 @@ export type TaskContextMenuActions = {
     onMoveToToday: () => void;
     /** Opens a date picker; picking a day moves the task there. */
     onPickDate: () => void;
-    onAddToDay?: () => void;
     /** Not offered for a task that is already in Someday. */
     onMoveToSomeday: () => void;
     onDuplicate: () => void;
@@ -198,7 +199,7 @@ function openFromKeyboard(event: KeyboardEvent<HTMLElement>): void {
 
 /**
  * The task menu's items, the same in the context menu and the "more" button's
- * dropdown: the nine color swatches in two rows (five and four, like the
+ * dropdown: a Labels submenu with nine color swatches in two rows (like the
  * dialog's color picker; each named after its label, in a tooltip), Add
  * sub-tasks (opens the task card) and Copy text, the quick moves, Duplicate
  * and Delete. Each item shows its key before its icon; the key's slot stays
@@ -222,7 +223,6 @@ function TaskMenuItems({
     onColorChange,
     onMoveToToday,
     onPickDate,
-    onAddToDay,
     onMoveToSomeday,
     onDuplicate,
     onDelete,
@@ -262,33 +262,41 @@ function TaskMenuItems({
                 </Item>
             )}
             <Separator />
-            <RadioGroup
-                aria-label={t('planner.taskColor')}
-                value={task.color}
-                onValueChange={(value) => {
-                    if (isTaskColor(value)) {
-                        onColorChange(value);
-                    }
-                }}
-                className="grid grid-cols-5 justify-items-center gap-1 px-1 pb-1"
-            >
-                {TASK_COLORS.map((color) => (
-                    <RadioItem
-                        key={color}
-                        value={color}
-                        aria-label={colorName(color)}
-                        // The swatch carries the check: hide the item's own
-                        // indicator (its first child).
-                        className="size-8 justify-center rounded-full p-0 *:first:hidden"
+            <Sub>
+                <SubTrigger>
+                    <Tag />
+                    {t('planner.labels')}
+                </SubTrigger>
+                <SubContent>
+                    <RadioGroup
+                        aria-label={t('planner.taskColor')}
+                        value={task.color}
+                        onValueChange={(value) => {
+                            if (isTaskColor(value)) {
+                                onColorChange(value);
+                            }
+                        }}
+                        className="grid grid-cols-5 justify-items-center gap-1 px-1 pb-1"
                     >
-                        <TaskColorSwatch
-                            color={color}
-                            checked={color === task.color}
-                            label={colorName(color)}
-                        />
-                    </RadioItem>
-                ))}
-            </RadioGroup>
+                        {TASK_COLORS.map((color) => (
+                            <RadioItem
+                                key={color}
+                                value={color}
+                                aria-label={colorName(color)}
+                                // The swatch carries the check: hide the item's own
+                                // indicator (its first child).
+                                className="size-8 justify-center rounded-full p-0 *:first:hidden"
+                            >
+                                <TaskColorSwatch
+                                    color={color}
+                                    checked={color === task.color}
+                                    label={colorName(color)}
+                                />
+                            </RadioItem>
+                        ))}
+                    </RadioGroup>
+                </SubContent>
+            </Sub>
             <Separator />
             <Item onSelect={onCopyText}>
                 {t('planner.copyText')}
@@ -306,9 +314,6 @@ function TaskMenuItems({
                 <Shortcut>{null}</Shortcut>
                 <CalendarDays />
             </Item>
-            {onAddToDay && (
-                <Item onSelect={onAddToDay}>{t('planner.addToDay')}</Item>
-            )}
             {task.date !== null && (
                 <Item data-shortcut="task.someday" onSelect={onMoveToSomeday}>
                     {t('planner.someday')}
@@ -411,7 +416,6 @@ export function TaskContextMenu({ task, children, ...actions }: Props) {
                 aria-label={t('planner.taskMenu', { text: task.text })}
                 onKeyDown={handleShortcut}
                 {...focusProps}
-                // As wide as the swatch grid: the items fit inside it.
                 className="min-w-0"
             >
                 <TaskMenuItems
@@ -442,6 +446,14 @@ export function TaskMenuButton({
     const { onOpenChange, ...focusProps } = useTaskMenuFocus(task);
     const handleShortcut = useMenuShortcuts(MENU_SHORTCUTS);
     const [open, setOpen] = useState(false);
+    const belowLg = useIsBelowLg();
+    const pointerType = useRef<string>('');
+    const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+    const cancelHold = () => {
+        window.clearTimeout(hold.current?.timer);
+        hold.current = null;
+    };
+    useEffect(() => () => window.clearTimeout(hold.current?.timer), []);
     const changeOpen = (nextOpen: boolean) => {
         onOpenChange(nextOpen);
         setOpen(nextOpen);
@@ -452,14 +464,39 @@ export function TaskMenuButton({
             <DropdownMenuTrigger
                 asChild
                 onPointerDown={(event) => {
-                    // Wait for a click so the drag sensor can claim a swipe.
-                    if (showGrip) {
-                        if (event.pointerType === 'mouse') {
-                            onGripMouseDown?.(event);
-                        }
+                    pointerType.current = event.pointerType;
+                    if (belowLg && event.pointerType === 'touch') {
+                        event.preventDefault();
+                        const { clientX: x, clientY: y } = event;
+                        cancelHold();
+                        hold.current = {
+                            x,
+                            y,
+                            timer: window.setTimeout(() => {
+                                hold.current = null;
+                                changeOpen(true);
+                            }, 500),
+                        };
+                    } else if (showGrip && event.pointerType === 'mouse') {
+                        onGripMouseDown?.(event);
                         event.preventDefault();
                     }
                 }}
+                onPointerMove={(event) => {
+                    const start = hold.current;
+                    if (
+                        start &&
+                        Math.hypot(
+                            event.clientX - start.x,
+                            event.clientY - start.y,
+                        ) > 8
+                    ) {
+                        cancelHold();
+                    }
+                }}
+                onPointerUp={cancelHold}
+                onPointerCancel={cancelHold}
+                onLostPointerCapture={cancelHold}
             >
                 <Button
                     type="button"
@@ -468,7 +505,21 @@ export function TaskMenuButton({
                     aria-label={t('planner.moreTaskActions', {
                         text: task.text,
                     })}
-                    onClick={showGrip ? () => changeOpen(!open) : undefined}
+                    onClick={(event) => {
+                        if (
+                            showGrip &&
+                            event.detail > 0 &&
+                            pointerType.current === 'mouse'
+                        ) {
+                            changeOpen(!open);
+                        }
+                    }}
+                    onContextMenu={(event) => {
+                        if (belowLg && pointerType.current === 'touch') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }}
                     onTouchStart={(event) => {
                         event.stopPropagation();
                         if (showGrip) {
