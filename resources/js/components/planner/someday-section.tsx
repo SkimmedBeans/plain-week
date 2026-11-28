@@ -1,19 +1,10 @@
-import { AlertDialog, Dialog } from '@/components/back-closable-dialog';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
-import {
-    Archive,
-    ChevronUp,
-    GripVertical,
-    NotebookText,
-    MoreHorizontal,
-} from 'lucide-react';
+import { Archive, ChevronUp, GripVertical, NotebookText } from 'lucide-react';
 import { ArchivedListsDialog } from '@/components/planner/archived-lists';
 import { ListNote } from '@/components/planner/list-note';
-import { requestAddPicture } from '@/lib/notes/picture-requests';
-import { listToNoteWithUndo, noteToTasks } from '@/lib/planner/note-actions';
+import { ListMenu } from '@/components/planner/list-menu';
 import { useId, useState } from 'react';
-import type { CSSProperties, FormEvent } from 'react';
-import { TaskColorSwatch } from '@/components/planner/task-color-swatch';
+import type { CSSProperties } from 'react';
 import { TaskList } from '@/components/planner/task-list';
 import {
     ListDialog,
@@ -25,57 +16,16 @@ import {
     usePlannerDnd,
 } from '@/components/planner/planner-dnd';
 import { Button } from '@/components/ui/button';
-import {
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuPortal,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuSeparator,
-    DropdownMenuSub,
-    DropdownMenuSubContent,
-    DropdownMenuSubTrigger,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
 import { useSomedayLists, useSomedayTasks } from '@/hooks/use-tasks';
-import {
-    deleteList,
-    moveList,
-    renameList,
-    setListArchived,
-    setListColor,
-    LIST_NAME_MAX,
-} from '@/lib/db/lists';
-import { toastWithUndo } from '@/lib/planner/undo';
-import { TASK_COLORS, type TaskColor } from '@/lib/db/types';
+import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
-import { copyListTasks, copyWithToast } from '@/lib/planner/clipboard';
 import {
     collapseKey,
     setListCollapsed,
     stripeColor,
 } from '@/lib/planner/device-settings';
-import { isTaskColor, TASK_COLOR_STYLES } from '@/lib/planner/task-colors';
+import { TASK_COLOR_STYLES } from '@/lib/planner/task-colors';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 
 type Props = {
     paper?: boolean;
@@ -200,85 +150,15 @@ export function SomedaySection({
             index,
         },
     });
-    const [renameOpen, setRenameOpen] = useState(false);
-    const [renameName, setRenameName] = useState('');
-    const [deleteOpen, setDeleteOpen] = useState(false);
     const [archivedOpen, setArchivedOpen] = useState(false);
     const archivedCount =
         list.column === 0
             ? (allLists?.filter((item) => item.archived).length ?? 0)
             : 0;
-
-    const archive = () => {
-        if (list.id === undefined) {
-            return;
-        }
-        const id = list.id;
-
-        void setListArchived(id, true).then(
-            (updated) => {
-                if (updated === null) {
-                    toast.error(
-                        t(
-                            isNote
-                                ? 'planner.noteArchiveFailed'
-                                : 'planner.listArchiveFailed',
-                        ),
-                    );
-
-                    return;
-                }
-                toastWithUndo(
-                    t(
-                        isNote
-                            ? 'planner.noteArchived'
-                            : 'planner.listArchived',
-                        { name: list.name },
-                    ),
-                    () => void setListArchived(id, false),
-                );
-            },
-            () =>
-                toast.error(
-                    t(
-                        isNote
-                            ? 'planner.noteArchiveFailed'
-                            : 'planner.listArchiveFailed',
-                    ),
-                ),
-        );
-    };
     // The list card (F11): which list it is open on, null when closed.
     const [cardIdentity, setCardIdentity] = useState<ListCardIdentity | null>(
         null,
     );
-
-    const submitRename = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (list.id === undefined || renameName.trim() === '') {
-            return;
-        }
-
-        void renameList(list.id, renameName).then((updated) => {
-            if (updated !== null) {
-                setRenameOpen(false);
-            } else {
-                toast.error('Could not rename the list.');
-            }
-        });
-    };
-
-    const confirmDelete = () => {
-        if (list.id === undefined) {
-            return;
-        }
-
-        void deleteList(list.id).then((deleted) => {
-            if (deleted === null) {
-                toast.error('Could not delete the list.');
-            }
-        });
-    };
 
     const listIndicatorEdge =
         listIndicator !== null && listIndicator.hit.listId === list.id
@@ -393,191 +273,14 @@ export function SomedaySection({
                             >
                                 <GripVertical className="size-5" />
                             </Button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        className="text-muted-foreground"
-                                        aria-label={
-                                            isNote
-                                                ? t('planner.noteOptions', {
-                                                      name: list.name,
-                                                  })
-                                                : `More options for the ${list.name} list`
-                                        }
-                                    >
-                                        <MoreHorizontal />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        onClick={() => {
-                                            setRenameName(list.name);
-                                            setRenameOpen(true);
-                                        }}
-                                    >
-                                        Rename
-                                    </DropdownMenuItem>
-                                    {namedListId !== undefined && (
-                                        <DropdownMenuSub>
-                                            <DropdownMenuSubTrigger>
-                                                {t('planner.listTitleColor')}
-                                            </DropdownMenuSubTrigger>
-                                            <DropdownMenuPortal>
-                                                <DropdownMenuSubContent>
-                                                    <DropdownMenuRadioGroup
-                                                        aria-label={t(
-                                                            'planner.listTitleColor',
-                                                        )}
-                                                        value={color}
-                                                        onValueChange={(
-                                                            value,
-                                                        ) => {
-                                                            if (
-                                                                isTaskColor(
-                                                                    value,
-                                                                ) &&
-                                                                value !== color
-                                                            ) {
-                                                                void setListColor(
-                                                                    namedListId,
-                                                                    value,
-                                                                ).catch(() =>
-                                                                    toast.error(
-                                                                        t(
-                                                                            'planner.listColorFailed',
-                                                                        ),
-                                                                    ),
-                                                                );
-                                                            }
-                                                        }}
-                                                    >
-                                                        {TASK_COLORS.map(
-                                                            (option) => (
-                                                                <DropdownMenuRadioItem
-                                                                    key={option}
-                                                                    value={
-                                                                        option
-                                                                    }
-                                                                >
-                                                                    <TaskColorSwatch
-                                                                        color={
-                                                                            option
-                                                                        }
-                                                                        checked={
-                                                                            false
-                                                                        }
-                                                                    />
-                                                                    {
-                                                                        TASK_COLOR_STYLES[
-                                                                            option
-                                                                        ].label
-                                                                    }
-                                                                </DropdownMenuRadioItem>
-                                                            ),
-                                                        )}
-                                                    </DropdownMenuRadioGroup>
-                                                </DropdownMenuSubContent>
-                                            </DropdownMenuPortal>
-                                        </DropdownMenuSub>
-                                    )}
-                                    {isNote && fullList !== undefined && (
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                requestAddPicture(fullList.id)
-                                            }
-                                        >
-                                            {t('planner.addPicture')}
-                                        </DropdownMenuItem>
-                                    )}
-                                    {fullList !== undefined && (
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                void (isNote
-                                                    ? noteToTasks(fullList)
-                                                    : listToNoteWithUndo(
-                                                          fullList,
-                                                      ))
-                                            }
-                                        >
-                                            {isNote
-                                                ? t('planner.convertToTasks')
-                                                : t('planner.convertToNote')}
-                                        </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuItem
-                                        onClick={() =>
-                                            void (isNote && fullList
-                                                ? copyWithToast(
-                                                      fullList.note ?? '',
-                                                      t('planner.noteCopied'),
-                                                  )
-                                                : copyListTasks(tasks ?? []))
-                                        }
-                                    >
-                                        {t(
-                                            isNote
-                                                ? 'planner.copyNoteText'
-                                                : 'planner.copyAllTasks',
-                                        )}
-                                    </DropdownMenuItem>
-                                    {/* Lists run left to right on desktop and top
-                                    to bottom on phones. */}
-                                    <DropdownMenuItem
-                                        disabled={!canMoveEarlier}
-                                        onClick={() =>
-                                            void moveList(list.id!, -1).catch(
-                                                () =>
-                                                    toast.error(
-                                                        'Could not move the list.',
-                                                    ),
-                                            )
-                                        }
-                                    >
-                                        <span className="max-lg:hidden">
-                                            Move left
-                                        </span>
-                                        <span className="lg:hidden">
-                                            Move up
-                                        </span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        disabled={!canMoveLater}
-                                        onClick={() =>
-                                            void moveList(list.id!, 1).catch(
-                                                () =>
-                                                    toast.error(
-                                                        'Could not move the list.',
-                                                    ),
-                                            )
-                                        }
-                                    >
-                                        <span className="max-lg:hidden">
-                                            Move right
-                                        </span>
-                                        <span className="lg:hidden">
-                                            Move down
-                                        </span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={archive}>
-                                        {t(
-                                            isNote
-                                                ? 'planner.archiveNote'
-                                                : 'planner.archiveList',
-                                        )}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        onClick={() => setDeleteOpen(true)}
-                                    >
-                                        {isNote
-                                            ? t('planner.deleteNote')
-                                            : 'Delete list'}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <ListMenu
+                                list={list}
+                                fullList={fullList}
+                                tasks={tasks}
+                                canMoveEarlier={canMoveEarlier}
+                                canMoveLater={canMoveLater}
+                                triggerClassName="text-muted-foreground"
+                            />
                         </>
                     )}
                 </span>
@@ -626,66 +329,6 @@ export function SomedaySection({
                     today={today}
                     onOpenTask={onOpenTask}
                 />
-            )}
-            {list.column !== 0 && (
-                <>
-                    <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Rename list</DialogTitle>
-                                <DialogDescription>
-                                    The column keeps its tasks.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <form onSubmit={submitRename} className="space-y-4">
-                                <Input
-                                    autoFocus
-                                    value={renameName}
-                                    maxLength={LIST_NAME_MAX}
-                                    aria-label="New list name"
-                                    onChange={(event) =>
-                                        setRenameName(event.target.value)
-                                    }
-                                />
-                                <DialogFooter>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setRenameOpen(false)}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={renameName.trim() === ''}
-                                    >
-                                        Rename
-                                    </Button>
-                                </DialogFooter>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
-                    <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                    Delete “{list.name}”?
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    {isNote
-                                        ? t('planner.deleteNoteDescription')
-                                        : t('planner.deleteListDescription')}
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={confirmDelete}>
-                                    Delete
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                </>
             )}
             <ListDialog
                 identity={

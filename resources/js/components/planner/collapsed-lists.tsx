@@ -1,19 +1,12 @@
-import { ChevronDown, EllipsisVertical, NotebookText } from 'lucide-react';
+import { ChevronDown, NotebookText } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import {
     ListDialog,
     type ListCardIdentity,
 } from '@/components/planner/list-dialog';
+import { ListMenu } from '@/components/planner/list-menu';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { moveList } from '@/lib/db/lists';
-import { useSomedayTasks } from '@/hooks/use-tasks';
+import { useSomedayLists, useSomedayTasks } from '@/hooks/use-tasks';
 import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
 import { collapseKey, setListCollapsed } from '@/lib/planner/device-settings';
@@ -91,6 +84,11 @@ function CollapsedListChip({
     onOpenTask,
 }: Omit<Props, 'lists'> & { list: CollapsibleList }) {
     const tasks = useSomedayTasks(weekStart, today, list.column);
+    const allLists = useSomedayLists();
+    const fullList =
+        list.id === undefined
+            ? undefined
+            : allLists?.find((item) => item.id === list.id);
     const open = tasks?.filter((task) => !task.done).length ?? 0;
     const color = list.color ?? 'none';
     const [card, setCard] = useState<ListCardIdentity | null>(null);
@@ -100,13 +98,6 @@ function CollapsedListChip({
             : { kind: 'named', id: list.id };
     const id = list.id;
     const index = namedLists.findIndex((named) => named.id === id);
-    const reorder = (offset: -1 | 1) => {
-        if (id !== undefined) {
-            void moveList(id, offset, { visibleOnly: true }).catch(() =>
-                toast.error(t('planner.moveListFailed')),
-            );
-        }
-    };
     const placement = { date: null, list: list.column } as const;
 
     return (
@@ -156,36 +147,15 @@ function CollapsedListChip({
             >
                 <ChevronDown />
             </Button>
-            {index >= 0 && namedLists.length > 1 && (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={t('planner.moveList', {
-                                text: list.name,
-                            })}
-                            className="rounded-full lg:hidden"
-                        >
-                            <EllipsisVertical />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                            disabled={index === 0}
-                            onSelect={() => reorder(-1)}
-                        >
-                            {t('planner.moveListUp')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            disabled={index === namedLists.length - 1}
-                            onSelect={() => reorder(1)}
-                        >
-                            {t('planner.moveListDown')}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+            {list.id !== undefined && (
+                <ListMenu
+                    list={list}
+                    fullList={fullList}
+                    tasks={tasks}
+                    canMoveEarlier={index > 0}
+                    canMoveLater={index < namedLists.length - 1}
+                    triggerClassName="rounded-full"
+                />
             )}
             <ListDialog
                 identity={card}

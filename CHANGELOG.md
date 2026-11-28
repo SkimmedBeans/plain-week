@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Replace the expanded list header's horizontal menu with a single vertical ⋮ menu, so every list option stays available whether the list is expanded or collapsed.
+
 ## [0.5.1] - 2026-11-28
 
 - Preserve scheduled Someday tasks on sync and restore previously synced schedules from the server.
