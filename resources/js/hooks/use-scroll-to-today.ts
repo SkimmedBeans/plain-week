@@ -68,14 +68,39 @@ export function useScrollToToday(
         weekStartKey,
         showsToday,
         ready,
-    }: { weekStartKey: string; showsToday: boolean; ready: boolean },
+        dayJump,
+    }: {
+        weekStartKey: string;
+        showsToday: boolean;
+        ready: boolean;
+        dayJump?: { date: string };
+    },
 ): void {
     const scrolledWeek = useRef<string | null>(null);
     // False until the first loaded week: that scroll is the page opening.
     const settled = useRef(false);
+    const handledJump = useRef<typeof dayJump>(undefined);
 
     useEffect(() => {
-        if (!ready || scrolledWeek.current === weekStartKey) {
+        if (!ready) {
+            return;
+        }
+
+        if (dayJump && dayJump !== handledJump.current) {
+            const target = container.current?.querySelector<HTMLElement>(
+                `[data-planner-jump="${CSS.escape(dayJump.date)}"]`,
+            );
+            if (target) {
+                handledJump.current = dayJump;
+                scrolledWeek.current = weekStartKey;
+                settled.current = true;
+                target.focus({ preventScroll: true });
+                scrollToToday(target);
+                return;
+            }
+        }
+
+        if (scrolledWeek.current === weekStartKey) {
             return;
         }
 
@@ -107,5 +132,5 @@ export function useScrollToToday(
         scrollToToday(today, smooth);
 
         return smooth ? undefined : pinToday(grid, today);
-    }, [container, weekStartKey, showsToday, ready]);
+    }, [container, weekStartKey, showsToday, ready, dayJump]);
 }

@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-28
+
+- Preserve scheduled Someday tasks on sync and restore previously synced schedules from the server.
+- Open the chosen day directly from the scheduling confirmation.
+- Show the floating Today button on mobile Lists and Notes.
+
 ## [0.5.0] - 2026-11-28
 
 - Schedule Someday tasks with Today or Pick a date and share completion between Someday and the week.
@@ -1089,7 +1095,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.53...v0.5.0
 [0.4.53]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.52...v0.4.53
 [0.4.52]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.51...v0.4.52
