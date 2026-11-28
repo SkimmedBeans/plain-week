@@ -696,8 +696,10 @@ A press on a task row is interpreted by its timing and direction. The gesture va
 On phones, swipe a task left to reveal a green Done action and complete it. Swipe right to reveal a
 red Delete action with a trash icon. The row follows the finger, then animates out on a committed
 action or slides back on a short or cancelled gesture. Reduced motion shortens the animations.
+The confirmation after scheduling a Someday task offers **View day** and **Undo**.
+
 On phones, the task menu opens after a stationary hold. Moving the pointer cancels the hold.
-The floating Today button appears while today is outside the visible part of the week and scrolls to it when pressed.
+The floating Today button appears when today is outside the visible part of Week. It also appears in Lists and Notes and opens Week at today.
 
 On phones, Move tasks pauses task and week swipes and adds a matching column of dots to each task menu button.
 Drag the six dots to move the task, tap them to open the menu, or tap the task text to rename it.

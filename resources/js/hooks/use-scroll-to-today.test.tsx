@@ -20,17 +20,24 @@ function Days({
     weekKey,
     showsToday,
     ready,
+    dayJump,
 }: {
     weekKey: string;
     showsToday: boolean;
     ready: boolean;
+    dayJump?: { date: string };
 }) {
     const container = useRef<HTMLDivElement>(null);
-    useScrollToToday(container, { weekStartKey: weekKey, showsToday, ready });
+    useScrollToToday(container, {
+        weekStartKey: weekKey,
+        showsToday,
+        ready,
+        dayJump,
+    });
 
     return (
         <div ref={container}>
-            <section />
+            <section data-planner-jump={weekKey} tabIndex={-1} />
             {showsToday && <section aria-current="date" />}
         </div>
     );
@@ -57,6 +64,26 @@ describe('useScrollToToday', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
+    });
+
+    it('focuses the requested day instead of today once the week is ready', () => {
+        const dayJump = { date: '2026-11-16' };
+        const { rerender, container } = render(
+            <Days
+                weekKey="2026-11-16"
+                showsToday
+                ready={false}
+                dayJump={dayJump}
+            />,
+        );
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        rerender(
+            <Days weekKey="2026-11-16" showsToday ready dayJump={dayJump} />,
+        );
+        expect(document.activeElement).toBe(
+            container.querySelector('[data-planner-jump]'),
+        );
+        expect(scrollIntoView).toHaveBeenCalledOnce();
     });
 
     it('waits for the tasks, then jumps to today on load', () => {

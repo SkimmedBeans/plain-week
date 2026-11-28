@@ -65,6 +65,7 @@ export const planner = {
     'planner.taskCompleted': 'Task completed',
     'planner.taskReopened': 'Task reopened',
     'planner.subtasksChanged': 'Subtasks changed',
+    'planner.viewDay': 'View day',
     'planner.addedToDay': 'Added to {place}.',
     'planner.labels': 'Labels',
     'planner.moveListUp': 'Move up',

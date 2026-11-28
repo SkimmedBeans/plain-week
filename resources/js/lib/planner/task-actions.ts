@@ -175,13 +175,14 @@ function rememberChange(
     undo: UndoLog,
     message: string,
     announce = false,
+    openAction?: Parameters<typeof toastWithUndo>[2],
 ): void {
     if (undo.before.size === 0) {
         return;
     }
     const restore = () => undoChanges(undo, true);
     if (announce) {
-        toastWithUndo(message, restore);
+        toastWithUndo(message, restore, openAction);
     } else {
         recordUndo(restore, message);
     }
@@ -214,6 +215,15 @@ export function scheduleWithUndo(id: string, date: string, subtaskId?: string) {
                 undo,
                 t('planner.addedToDay', { place: placementLabel({ date }) }),
                 true,
+                {
+                    label: t('planner.viewDay'),
+                    onClick: () =>
+                        window.dispatchEvent(
+                            new CustomEvent('planner:view-day', {
+                                detail: date,
+                            }),
+                        ),
+                },
             );
             return task;
         }),

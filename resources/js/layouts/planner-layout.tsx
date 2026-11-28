@@ -25,6 +25,7 @@ import { useToday } from '@/hooks/use-today';
 import { useWeekNavigation } from '@/hooks/use-week-navigation';
 import { useWeekSwipe } from '@/hooks/use-week-swipe';
 import { weekEntrySource } from '@/lib/db/week-slots';
+import { plannerView } from '@/lib/planner/device-settings';
 import { parseDateKey } from '@/lib/db/dates';
 import type { NamedSearchResult } from '@/lib/planner/search';
 import { searchDialogStore } from '@/lib/planner/search-dialog';
@@ -54,6 +55,8 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
         navigation.nextWeek,
     );
     const [todayVisible, setTodayVisible] = useState(true);
+    const [dayJump, setDayJump] = useState<{ date: string }>();
+    const { goToWeekOf } = navigation;
     const currentWeek = navigation.isCurrentWeek;
     useEffect(() => {
         if (!belowLg || !weekShown || !currentWeek) {
@@ -78,7 +81,7 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
         return () => observer.disconnect();
     }, [belowLg, currentWeek, today, weekShown, weekSwipe.surface]);
 
-    const showMobileToday = weekShown && (!currentWeek || !todayVisible);
+    const showMobileToday = !weekShown || !currentWeek || !todayVisible;
     const goToToday = () => {
         if (currentWeek) {
             const day = weekSwipe.surface.current?.querySelector<HTMLElement>(
@@ -100,6 +103,26 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
             searchDialogStore.open();
         }
     }, []);
+
+    const showDay = useCallback(
+        (date: string) => {
+            returnToSearch.current = false;
+            closeTask();
+            setOpenList(null);
+            searchDialogStore.close();
+            plannerView.set('week');
+            goToWeekOf(parseDateKey(date));
+            setDayJump({ date });
+        },
+        [closeTask, goToWeekOf],
+    );
+
+    useEffect(() => {
+        const viewDay = (event: Event) =>
+            showDay((event as CustomEvent<string>).detail);
+        window.addEventListener('planner:view-day', viewDay);
+        return () => window.removeEventListener('planner:view-day', viewDay);
+    }, [showDay]);
 
     const signedIn = Boolean(usePage().props.auth.user);
     const openSettings = useCallback(() => router.visit(settings()), []);
@@ -157,8 +180,7 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
                                 data-planner-content
                                 className={cn(
                                     'flex flex-col px-4 pt-6 pb-12 lg:min-h-0 lg:flex-1 lg:px-6 lg:pt-8 lg:pb-6',
-                                    weekShown &&
-                                        !navigation.isCurrentWeek &&
+                                    (!weekShown || !currentWeek) &&
                                         'max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]',
                                 )}
                             >
@@ -170,6 +192,7 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
                                     <WeekGrid
                                         weekStart={navigation.weekStart}
                                         today={today}
+                                        dayJump={dayJump}
                                         onOpenTask={setOpenTaskId}
                                     />
                                 </PlannerDnd>
@@ -177,7 +200,11 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
                             {showMobileToday && (
                                 <Button
                                     type="button"
-                                    onClick={goToToday}
+                                    onClick={
+                                        weekShown
+                                            ? goToToday
+                                            : () => showDay(today)
+                                    }
                                     className="fixed end-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 h-11 touch-manipulation rounded-full px-5 shadow-lg lg:hidden rtl:end-[calc(1rem+env(safe-area-inset-left))]"
                                     data-test="mobile-today-button"
                                 >

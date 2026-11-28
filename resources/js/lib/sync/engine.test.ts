@@ -16,7 +16,7 @@ import {
     renameList,
     setListColor,
 } from '@/lib/db/lists';
-import { queryWeekTasks } from '@/lib/db/queries';
+import { queryListTasks, queryWeekTasks } from '@/lib/db/queries';
 import {
     createTask,
     setRecurrence,
@@ -232,11 +232,39 @@ describe('pull', () => {
             type: 'daily',
             every: 21,
         });
-        expect((await db.meta.get('cursor_format'))?.value).toBe(3);
+        expect((await db.meta.get('cursor_format'))?.value).toBe(4);
 
         await engine.sync();
 
         expect(server.requests.at(-1)?.url).toContain('cursor=2');
+    });
+
+    it('restores a named-list schedule dropped by an earlier client', async () => {
+        const list = makeList({ column: 1 });
+        const task = makeTask({
+            text: 'Scheduled task',
+            date: null,
+            someday_column: list.column,
+        });
+        const date = '2026-10-13';
+        server.seedList(list);
+        server.seed({ ...task, week_slot: { date, position: 'a0' } });
+        await db.tasks.put(task);
+        await db.meta.bulkPut([
+            { key: 'cursor', value: 1 },
+            { key: 'cursor_format', value: 3 },
+        ]);
+
+        await startAndSync();
+
+        const [entry] = await queryListTasks({ date });
+        expect(entry.text).toBe(task.text);
+        await toggleDone(entry.id);
+        expect(
+            (await queryListTasks({ date: null, list: list.column }))[0].done,
+        ).toBe(true);
+        await toggleDone(task.id);
+        expect((await queryListTasks({ date }))[0].done).toBe(false);
     });
 
     it('applies remote records with last-write-wins', async () => {

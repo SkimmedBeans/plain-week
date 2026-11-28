@@ -215,9 +215,9 @@ after the cursor, and `cursor` is the highest of them.
   (Client refinement: a pending change that is strictly older than the remote record is dropped and the remote record
   applied, because the server would refuse it anyway. See [Sync lifecycle](#sync-lifecycle-libsync).) Pulled lists
   follow the same rule; a remote list tombstone newer than the local row deletes the local list.
-- The cursor is persisted in the Dexie `meta` table (key `cursor`), with the sync format it was pulled with
+- The cursor is persisted in the Dexie `meta` table (key `cursor`), with a local cursor format
   (`cursor_format`). A cursor from another format (or none: v0.0.3 did not store it) is dropped once and the client
-  pulls from `0`, because the server sent rows that format could not read as tombstones. Re-applying the rest is harmless (LWW). The `user_id` is stored there too; if a different
+  pulls from `0`, to recover records an older client could not read correctly. For example, v0.5.1 replays the pull to restore scheduled Someday tasks. Re-applying the rest uses the same last-write-wins rules. The `user_id` is stored there too; if a different
   user logs in, the local database is wiped first.
 - Guest to account: guest data (label names included) is already in the outbox, so the first authenticated sync pushes
   it and guest work is kept. Untouched demo tasks are deleted first and never pushed ([Guest onboarding](#guest-onboarding-demo-tasks)).

@@ -24,7 +24,7 @@ import {
     retryAfterOf,
     retryDelay,
 } from './retry';
-import { REQUEST_TIMEOUT_MS, SYNC_FORMAT, SyncTimeoutError } from './transport';
+import { REQUEST_TIMEOUT_MS, SyncTimeoutError } from './transport';
 import type { PushBatch, SyncTransport } from './transport';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
@@ -109,6 +109,9 @@ const browserEnvironment: SyncEnvironment = {
 /** Thrown inside a run when the engine was stopped or switched user. */
 class SyncCancelled extends Error {}
 
+// Replay stored records once to restore week slots discarded by v0.5.0.
+const CURSOR_FORMAT = 4;
+
 /** Keeps only the contract fields of a record coming from the server. */
 function toTask(remote: Task): Task {
     return {
@@ -129,6 +132,7 @@ function toTask(remote: Task): Task {
         recurrence: remote.recurrence ?? null,
         series_id: remote.series_id ?? null,
         occurrence_date: remote.occurrence_date ?? null,
+        ...(remote.week_slot !== undefined && { week_slot: remote.week_slot }),
     };
 }
 
@@ -1007,7 +1011,7 @@ export class SyncEngine {
                 );
                 await db.meta.bulkPut([
                     { key: 'cursor', value: next },
-                    { key: 'cursor_format', value: SYNC_FORMAT },
+                    { key: 'cursor_format', value: CURSOR_FORMAT },
                 ]);
             });
 
@@ -1020,7 +1024,7 @@ export class SyncEngine {
     }
 
     /**
-     * Where the next pull starts. A cursor stored by an older format starts
+     * Where the next pull starts. A cursor stored by an older client format starts
      * over once: the server held back rows that format could not read (a
      * v0.0.3 client never got daily series), and they are below that cursor.
      */
@@ -1030,7 +1034,7 @@ export class SyncEngine {
             'cursor_format',
         ]);
 
-        return format?.value === SYNC_FORMAT ? Number(cursor?.value ?? 0) : 0;
+        return format?.value === CURSOR_FORMAT ? Number(cursor?.value ?? 0) : 0;
     }
 
     /**

@@ -28,6 +28,7 @@ type Props = {
     weekStart: Date;
     /** 'YYYY-MM-DD' of today, to highlight it. */
     today: string;
+    dayJump?: { date: string };
     onOpenTask: (taskId: string) => void;
 };
 
@@ -55,7 +56,7 @@ type Props = {
  * A collapsed list (F26, per device) leaves the grid and shows as a chip in
  * the row after it. Compact density (F32) is set here for the whole grid.
  */
-export function WeekGrid({ weekStart, today, onOpenTask }: Props) {
+export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
     const tasks = useWeekTasks(weekStart);
     const lists = useSomedayLists();
     const grid = useRef<HTMLDivElement>(null);
@@ -91,6 +92,7 @@ export function WeekGrid({ weekStart, today, onOpenTask }: Props) {
         weekStartKey: days[0],
         showsToday: days.includes(today),
         ready: loaded && showWeek,
+        dayJump,
     });
 
     // Named lists come in their display order (`position`, see `queryLists`);
