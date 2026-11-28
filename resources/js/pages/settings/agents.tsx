@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Smartphone } from 'lucide-react';
 import { ActivityLog } from '@/components/agents/activity-log';
 import type { ActivityPage } from '@/components/agents/activity-log';
 import { CopyField } from '@/components/agents/copy-button';
@@ -9,6 +9,9 @@ import { PersonalTokens } from '@/components/agents/personal-tokens';
 import type { NewToken } from '@/components/agents/personal-tokens';
 import { SetupSnippets } from '@/components/agents/setup-snippets';
 import type { ApiInfo } from '@/components/agents/setup-snippets';
+import { InstallAppDialog } from '@/components/install-app/install-app-card';
+import { Button } from '@/components/ui/button';
+import { canOfferInstall, offerInstall } from '@/lib/install-app';
 import Heading from '@/components/heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -68,6 +71,18 @@ export default function Agents({
                             : 'settings.agents.descriptionApiOnly',
                     )}
                 />
+
+                {typeof window !== 'undefined' && canOfferInstall() && (
+                    <Button
+                        variant="outline"
+                        onClick={offerInstall}
+                        data-test="install-mobile-app"
+                    >
+                        <Smartphone />
+                        {t('pwa.installMobileApp')}
+                    </Button>
+                )}
+                <InstallAppDialog />
 
                 {needsPlan && (
                     <Alert data-test="agents-needs-plan">

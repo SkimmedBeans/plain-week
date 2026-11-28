@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { InstallAppDialog } from '@/components/install-app/install-app-card';
 import { KeyboardCursorProvider } from '@/components/planner/keyboard-cursor';
@@ -18,6 +18,7 @@ import { usePlannerView } from '@/hooks/use-carry-over-setting';
 import { useGuestOnboarding } from '@/hooks/use-guest-onboarding';
 import { useIsBelowLg } from '@/hooks/use-mobile';
 import { MobileTaskMoveContext } from '@/hooks/use-mobile-task-move';
+import { scrollToToday } from '@/hooks/use-scroll-to-today';
 import { clearTaskParam, useTaskLink } from '@/hooks/use-task-link';
 import { useSomedayTasks } from '@/hooks/use-tasks';
 import { useToday } from '@/hooks/use-today';
@@ -52,6 +53,45 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
         navigation.previousWeek,
         navigation.nextWeek,
     );
+    const [todayVisible, setTodayVisible] = useState(true);
+    const currentWeek = navigation.isCurrentWeek;
+    useEffect(() => {
+        if (!belowLg || !weekShown || !currentWeek) {
+            return;
+        }
+
+        const day = weekSwipe.surface.current?.querySelector(
+            '[aria-current="date"]',
+        );
+        const header = document.querySelector('header');
+        if (!day || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setTodayVisible(entry.isIntersecting);
+            },
+            { rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px` },
+        );
+        observer.observe(day);
+        return () => observer.disconnect();
+    }, [belowLg, currentWeek, today, weekShown, weekSwipe.surface]);
+
+    const showMobileToday = weekShown && (!currentWeek || !todayVisible);
+    const goToToday = () => {
+        if (currentWeek) {
+            const day = weekSwipe.surface.current?.querySelector<HTMLElement>(
+                '[aria-current="date"]',
+            );
+            if (day && belowLg) {
+                scrollToToday(day);
+            }
+        } else {
+            navigation.goToToday();
+        }
+    };
+
     const closeTask = useCallback(() => {
         setOpenTaskId(null);
         clearTaskParam();
@@ -107,7 +147,7 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
                                 isCurrentWeek={navigation.isCurrentWeek}
                                 onPreviousWeek={navigation.previousWeek}
                                 onNextWeek={navigation.nextWeek}
-                                onToday={navigation.goToToday}
+                                onToday={goToToday}
                                 onGoToWeekOf={navigation.goToWeekOf}
                                 swipeHandlers={weekSwipe.handlers}
                             />
@@ -134,10 +174,10 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
                                     />
                                 </PlannerDnd>
                             </main>
-                            {weekShown && !navigation.isCurrentWeek && (
+                            {showMobileToday && (
                                 <Button
                                     type="button"
-                                    onClick={navigation.goToToday}
+                                    onClick={goToToday}
                                     className="fixed end-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 h-11 touch-manipulation rounded-full px-5 shadow-lg lg:hidden rtl:end-[calc(1rem+env(safe-area-inset-left))]"
                                     data-test="mobile-today-button"
                                 >

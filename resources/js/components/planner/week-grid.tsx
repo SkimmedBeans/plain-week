@@ -266,6 +266,7 @@ export function WeekGrid({ weekStart, today, onOpenTask }: Props) {
             )}
             <CollapsedLists
                 lists={chips}
+                namedLists={viewLists}
                 weekStart={weekStart}
                 today={today}
                 onOpenTask={onOpenTask}

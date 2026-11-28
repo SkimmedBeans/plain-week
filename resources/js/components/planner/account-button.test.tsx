@@ -198,7 +198,7 @@ describe('AccountButton', () => {
         ).toBeNull();
     });
 
-    it('offers guests the mobile app right below Send feedback', async () => {
+    it('offers named appearance icons to guests', async () => {
         const browser = userEvent.setup();
 
         props.auth.user = null;
@@ -218,8 +218,17 @@ describe('AccountButton', () => {
         ).toEqual([
             'Log in',
             'Send feedback',
-            'Install mobile app',
             expect.stringContaining('Keyboard shortcuts'),
         ]);
+        const dark = screen.getByRole('menuitemradio', { name: 'Dark' });
+        await browser.click(dark);
+        expect(dark.getAttribute('aria-checked')).toBe('true');
+        expect(dark.textContent).toBe('');
+        expect(
+            screen.getByRole('menuitemradio', { name: 'Light' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('menuitemradio', { name: 'System' }),
+        ).toBeTruthy();
     });
 });

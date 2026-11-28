@@ -1,10 +1,18 @@
-import { ChevronDown, NotebookText } from 'lucide-react';
+import { ChevronDown, EllipsisVertical, NotebookText } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
     ListDialog,
     type ListCardIdentity,
 } from '@/components/planner/list-dialog';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { moveList } from '@/lib/db/lists';
 import { useSomedayTasks } from '@/hooks/use-tasks';
 import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
@@ -22,6 +30,7 @@ export type CollapsibleList = {
 
 type Props = {
     lists: CollapsibleList[];
+    namedLists: CollapsibleList[];
     weekStart: Date;
     today: string;
     onOpenTask: (taskId: string) => void;
@@ -41,6 +50,7 @@ type Props = {
  */
 export function CollapsedLists({
     lists,
+    namedLists,
     weekStart,
     today,
     onOpenTask,
@@ -63,6 +73,7 @@ export function CollapsedLists({
                 <CollapsedListChip
                     key={collapseKey(list)}
                     list={list}
+                    namedLists={namedLists}
                     weekStart={weekStart}
                     today={today}
                     onOpenTask={onOpenTask}
@@ -74,6 +85,7 @@ export function CollapsedLists({
 
 function CollapsedListChip({
     list,
+    namedLists,
     weekStart,
     today,
     onOpenTask,
@@ -86,6 +98,15 @@ function CollapsedListChip({
         list.id === undefined
             ? { kind: 'someday' }
             : { kind: 'named', id: list.id };
+    const id = list.id;
+    const index = namedLists.findIndex((named) => named.id === id);
+    const reorder = (offset: -1 | 1) => {
+        if (id !== undefined) {
+            void moveList(id, offset, { visibleOnly: true }).catch(() =>
+                toast.error(t('planner.moveListFailed')),
+            );
+        }
+    };
     const placement = { date: null, list: list.column } as const;
 
     return (
@@ -135,6 +156,37 @@ function CollapsedListChip({
             >
                 <ChevronDown />
             </Button>
+            {index >= 0 && namedLists.length > 1 && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t('planner.moveList', {
+                                text: list.name,
+                            })}
+                            className="rounded-full lg:hidden"
+                        >
+                            <EllipsisVertical />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                            disabled={index === 0}
+                            onSelect={() => reorder(-1)}
+                        >
+                            {t('planner.moveListUp')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={index === namedLists.length - 1}
+                            onSelect={() => reorder(1)}
+                        >
+                            {t('planner.moveListDown')}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
             <ListDialog
                 identity={card}
                 weekStart={weekStart}

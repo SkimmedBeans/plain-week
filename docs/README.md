@@ -15,5 +15,7 @@ Plain Week is a minimal, offline-first weekly planner. It is free, MIT licensed 
 Also at the repository root: [AGENTS.md](../AGENTS.md) (non-negotiables for contributors and coding agents),
 [CHANGELOG.md](../CHANGELOG.md) and the [README](../README.md).
 
+Pending planner requests are tracked in the [planner backlog](./backlog.md).
+
 Keep these documents current: when a change adds or alters a command, a convention, a design token, a component or
 part of the sync contract, update the matching document in the same pull request.

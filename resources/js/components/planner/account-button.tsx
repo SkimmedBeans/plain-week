@@ -13,7 +13,6 @@ import {
     Sun,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { InstallAppMenuItem } from '@/components/install-app/install-app-menu-item';
 import { SendFeedbackMenuItem } from '@/components/send-feedback';
 import { ShortcutHint } from '@/components/planner/shortcut-hint';
 import { shortcutsDialogStore } from '@/lib/planner/shortcuts-dialog';
@@ -115,6 +114,12 @@ function ShortcutsMenuItem() {
     );
 }
 
+const appearanceOptions = [
+    ['light', Sun],
+    ['dark', Moon],
+    ['system', Monitor],
+] as const;
+
 function AppearanceMenuItems() {
     const { appearance, updateAppearance } = useAppearance();
 
@@ -122,28 +127,22 @@ function AppearanceMenuItems() {
         <DropdownMenuRadioGroup
             aria-label={t('settings.nav.appearance')}
             value={appearance}
+            className="grid grid-cols-3 gap-1"
         >
-            <DropdownMenuRadioItem
-                value="light"
-                onSelect={() => updateAppearance('light')}
-            >
-                <Sun />
-                {t('settings.appearance.light')}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem
-                value="dark"
-                onSelect={() => updateAppearance('dark')}
-            >
-                <Moon />
-                {t('settings.appearance.dark')}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem
-                value="system"
-                onSelect={() => updateAppearance('system')}
-            >
-                <Monitor />
-                {t('settings.appearance.system')}
-            </DropdownMenuRadioItem>
+            {appearanceOptions.map(([mode, Icon]) => (
+                <DropdownMenuRadioItem
+                    key={mode}
+                    value={mode}
+                    aria-label={t(`settings.appearance.${mode}`)}
+                    onSelect={(event) => {
+                        event.preventDefault();
+                        updateAppearance(mode);
+                    }}
+                    className="justify-center px-2 *:first:hidden data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground"
+                >
+                    <Icon />
+                </DropdownMenuRadioItem>
+            ))}
         </DropdownMenuRadioGroup>
     );
 }
@@ -237,7 +236,7 @@ function UserAccountMenu({ user }: { user: User }) {
                         <DropdownMenuSeparator />
                     </>
                 )}
-                <UserMenuContent user={user} />
+                <UserMenuContent user={user} planner />
                 <DropdownMenuSeparator />
                 <AppearanceMenuItems />
                 <DropdownMenuSeparator />
@@ -296,7 +295,6 @@ function GuestMenuItems({ withSignUp }: { withSignUp: boolean }) {
                 </DropdownMenuItem>
             )}
             <SendFeedbackMenuItem />
-            <InstallAppMenuItem />
             <DropdownMenuSeparator />
             <AppearanceMenuItems />
             <DropdownMenuSeparator />
@@ -310,7 +308,7 @@ function GuestMenuItems({ withSignUp }: { withSignUp: boolean }) {
  * Guests: "Sync your week" (to sign-up, or to log in while sign-up is closed;
  * in SaaS mode the plan choice follows)
  * with a grey dot, joined to a small menu with Log in, in SaaS mode the
- * landing card again, Send feedback and Install mobile app. Phones have no
+ * landing card again, Send feedback and appearance controls. Phones have no
  * room for the pill next to the title: a round button with the dot opens the
  * same menu, sign-up first.
  */

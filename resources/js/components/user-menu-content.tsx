@@ -17,9 +17,10 @@ import { t } from '@/lib/i18n';
 
 type Props = {
     user: User;
+    planner?: boolean;
 };
 
-export function UserMenuContent({ user }: Props) {
+export function UserMenuContent({ user, planner = false }: Props) {
     const cleanup = useMobileNavigation();
 
     const handleLogout = useLogout(cleanup);
@@ -45,7 +46,7 @@ export function UserMenuContent({ user }: Props) {
                     </Link>
                 </DropdownMenuItem>
                 <SendFeedbackMenuItem onClick={cleanup} />
-                <InstallAppMenuItem />
+                {!planner && <InstallAppMenuItem />}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem

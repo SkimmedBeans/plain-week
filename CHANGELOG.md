@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
+- Schedule Someday tasks with Today or Pick a date and share completion between Someday and the week.
+- Open task colors from the Labels submenu and keep the color marker on task cards.
+- Reorder collapsed lists from their headers on phones.
+- Show Light, Dark and System as one row of icons in the planner account menu.
+- Move the planner's mobile app install action to Settings › Agents and apps.
+- Show the floating Today button whenever today's column is off screen on phones.
+- Open the task menu with a stationary press and hold on phones.
+
 ## [0.4.53] - 2026-11-28
 
 - Add Light, Dark and System with icons to the planner account menu for guests and signed-in users.
@@ -1079,7 +1089,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.53...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.53...v0.5.0
 [0.4.53]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.52...v0.4.53
 [0.4.52]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.51...v0.4.52
 [0.4.51]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.50...v0.4.51

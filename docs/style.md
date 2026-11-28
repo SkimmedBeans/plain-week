@@ -408,7 +408,7 @@ Row behaviour:
   count in the title color, the name opening the list card, the chevron expanding it again. On phones Lists
   stacks the chips as one full-width row per list, directly under the New list / Expand all bar and above the
   grid (`max-lg:` classes in `week-grid.tsx` and `collapsed-lists.tsx`, F52); desktop keeps the wrapping chip row
-  after the grid. A collapsed list renders no task list, so the keyboard cursor skips it.
+  after the grid. On phones, named collapsed list headers also offer Move up and Move down. A collapsed list renders no task list, so the keyboard cursor skips it.
 - Desktop Notes cards follow the width of their longest text line with a minimum where space permits.
   The width cap leaves room for three cards per row, or five when the viewport is at least 21:9.
   With one or two cards, long notes can use more width. Short notes have a lower minimum height,
@@ -438,7 +438,7 @@ Row behaviour:
   `--spacing-row`, so the rule sets the row heights directly).
 - A task with sub-tasks shows a small `ListChecks` icon and "done/total" after its text (F21); the row's accessible
   name ends in "1 of 2 sub-tasks done".
-- The task menu (right click or ⋮) starts with "Task details", followed by color swatches, "Copy text", and
+- The task menu (right click or ⋮) starts with "Task details", followed by the Labels submenu, "Copy text", and
   grouped move actions. Task list menus and list card headers have "Copy all tasks to clipboard" (F23): open tasks
   one per line, sub-tasks under them as `  - text` (a done one ends in ` ✓`), then a blank line, `Completed` and the
   done tasks. Copying uses the Clipboard API in a secure context and falls back to `execCommand('copy')` over plain
@@ -612,7 +612,7 @@ both render one `TaskMenuItems` list, given the context menu's or the dropdown's
 | Part   | Behaviour                                                                                                                                                                                                                                                   |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Colors | The nine swatches in two rows of five and four (`TaskColorSwatch`, as in the dialog's color picker), `menuitemradio` items with the current color checked; the swatch grid sets the menu's width; arrow keys move through it in order, like the other items |
-| Moves  | **Today** (moves the task to today), **Pick a date** (opens a `Calendar` in a `Popover`; choosing a day moves the task there) and Someday, each with a "Moved to …" toast and Undo; Someday is hidden for a Someday task                                    |
+| Moves  | **Today** (moves the task to today), **Pick a date** (opens a `Calendar` in a `Popover`; choosing a day schedules a Someday task or moves a dated task there) and Someday, each with a "Moved to …" toast and Undo; Someday is hidden for a Someday task    |
 | Copy   | Duplicate (toast "Task duplicated."); the copy of a recurring task is a one-off task                                                                                                                                                                        |
 | Delete | After a separator, `variant="destructive"` (the translucent preset menu shows it in the accent color); deletes at once with an "Undo" toast                                                                                                                 |
 | Keys   | Each action with a key shows its planner key (`s`, `y`, `d d`) for mouse users; pressing it while the menu is open picks the item (Today and Pick a date have none)                                                                                         |
@@ -696,6 +696,9 @@ A press on a task row is interpreted by its timing and direction. The gesture va
 On phones, swipe a task left to reveal a green Done action and complete it. Swipe right to reveal a
 red Delete action with a trash icon. The row follows the finger, then animates out on a committed
 action or slides back on a short or cancelled gesture. Reduced motion shortens the animations.
+On phones, the task menu opens after a stationary hold. Moving the pointer cancels the hold.
+The floating Today button appears while today is outside the visible part of the week and scrolls to it when pressed.
+
 On phones, Move tasks pauses task and week swipes and adds a matching column of dots to each task menu button.
 Drag the six dots to move the task, tap them to open the menu, or tap the task text to rename it.
 
