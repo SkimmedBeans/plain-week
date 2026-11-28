@@ -41,6 +41,8 @@ To change the look, change the tokens, not individual components.
 
 ## Dark mode
 
+The planner account menu offers Light, Dark and System on phones and desktop, including for guests.
+
 Dark mode is class based (`@custom-variant dark (&:is(.dark *))`). The user's choice (light, dark, system) is stored by
 `resources/js/hooks/use-appearance.tsx` (localStorage + cookie) and applied before first paint by the inline script in
 `resources/views/app.blade.php`, so there is no flash. That file also hard-codes the light and dark `--background`
