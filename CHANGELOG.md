@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
 - On phones, list chips in the Lists view expand in place, pushing the lists below down, instead of the opened list jumping to the bottom of the stack.
 - New "Clear all completed" button beside Collapse all clears completed tasks from every list at once, with one Undo for the whole action.
 
@@ -1102,7 +1104,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.4.53...v0.5.0
