@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- On phones, list chips in the Lists view expand in place, pushing the lists below down, instead of the opened list jumping to the bottom of the stack.
+- New "Clear all completed" button beside Collapse all clears completed tasks from every list at once, with one Undo for the whole action.
+
 ## [0.5.2] - 2026-11-28
 
 - Replace the expanded list header's horizontal menu with a single vertical ⋮ menu, so every list option stays available whether the list is expanded or collapsed.

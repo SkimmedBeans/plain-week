@@ -76,13 +76,15 @@ export function CollapsedLists({
     );
 }
 
-function CollapsedListChip({
+export function CollapsedListChip({
     list,
     namedLists,
     weekStart,
     today,
     onOpenTask,
-}: Omit<Props, 'lists'> & { list: CollapsibleList }) {
+    /** `div` in the phone in-place flow (F78); `li` in the chip row. */
+    as = 'li',
+}: Omit<Props, 'lists'> & { list: CollapsibleList; as?: 'li' | 'div' }) {
     const tasks = useSomedayTasks(weekStart, today, list.column);
     const allLists = useSomedayLists();
     const fullList =
@@ -100,8 +102,10 @@ function CollapsedListChip({
     const index = namedLists.findIndex((named) => named.id === id);
     const placement = { date: null, list: list.column } as const;
 
+    const Wrapper = as;
+
     return (
-        <li
+        <Wrapper
             data-planner-jump={list.column === 0 ? 'someday' : undefined}
             tabIndex={list.column === 0 ? -1 : undefined}
             className={cn(
@@ -166,6 +170,6 @@ function CollapsedListChip({
                 onOpenTask={onOpenTask}
                 onClose={() => setCard(null)}
             />
-        </li>
+        </Wrapper>
     );
 }

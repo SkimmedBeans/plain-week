@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
+    CollapsedListChip,
     CollapsedLists,
     type CollapsibleList,
 } from '@/components/planner/collapsed-lists';
@@ -21,8 +22,9 @@ import { weekDateKeys } from '@/lib/db/dates';
 import { collapseKey, setListsCollapsed } from '@/lib/planner/device-settings';
 import { useIsBelowLg } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
-import { Archive, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { Archive, ChevronsDownUp, ChevronsUpDown, Eraser } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { clearAllCompletedWithUndo } from '@/lib/planner/task-actions';
 
 type Props = {
     weekStart: Date;
@@ -110,6 +112,10 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
         (list) => (typeof list.note === 'string') === (view === 'notes'),
     );
     const noteRows = view === 'notes' && belowLg;
+    // F78: on phones the Lists view is one flow in display order — a chip
+    // expands in place and pushes the lists below it down, instead of the
+    // opened list jumping to a separate block.
+    const inPlaceFlow = view === 'lists' && belowLg;
     const [createdNoteId, setCreatedNoteId] = useState<string | null>(null);
     const [archiveOpen, setArchiveOpen] = useState(false);
     const listsShown = noteRows
@@ -159,6 +165,23 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
                             {anyShown
                                 ? t('planner.collapseAll')
                                 : t('planner.expandAll')}
+                        </Button>
+                    )}
+                    {view === 'lists' && viewLists.length > 0 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-test="clear-all-completed"
+                            onClick={() =>
+                                void clearAllCompletedWithUndo(
+                                    viewLists.map((list) => list.column),
+                                )
+                            }
+                            className="rounded-full"
+                        >
+                            <Eraser />
+                            {t('planner.clearAllCompleted')}
                         </Button>
                     )}
                     <Button
@@ -223,6 +246,51 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
                         />
                     )}
                 </div>
+            ) : inPlaceFlow ? (
+                // F78: phones read the Lists view as one flow in display
+                // order — each list sits in its own slot, chip or expanded,
+                // and expanding pushes the lists below it down.
+                <div
+                    ref={grid}
+                    data-density={compact ? 'compact' : undefined}
+                    data-stripes={stripes || undefined}
+                    data-lists-view
+                    data-in-place-flow
+                    className="grid grid-cols-1 content-start items-start gap-6"
+                >
+                    {viewLists.map((list) => {
+                        const namedIndex = (namedLists ?? []).indexOf(list);
+                        const index = (lists ?? []).indexOf(list);
+
+                        return isCollapsed(list) ? (
+                            <CollapsedListChip
+                                key={collapseKey(list)}
+                                as="div"
+                                list={list}
+                                namedLists={viewLists}
+                                weekStart={weekStart}
+                                today={today}
+                                onOpenTask={onOpenTask}
+                            />
+                        ) : (
+                            <SomedaySection
+                                key={list.id}
+                                list={list}
+                                weekStart={weekStart}
+                                today={today}
+                                onOpenTask={onOpenTask}
+                                paper
+                                index={index}
+                                canMoveEarlier={namedIndex > 0}
+                                canMoveLater={
+                                    namedIndex < (namedLists ?? []).length - 1
+                                }
+                                compactNoteRow={false}
+                                measureTaskWidth={false}
+                            />
+                        );
+                    })}
+                </div>
             ) : (
                 // Phones (F52): the collapsed rows sit above the grid,
                 // under the Add / Expand all bar.
@@ -267,7 +335,7 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
                 </div>
             )}
             <CollapsedLists
-                lists={chips}
+                lists={inPlaceFlow ? [] : chips}
                 namedLists={viewLists}
                 weekStart={weekStart}
                 today={today}

@@ -670,6 +670,38 @@ export function clearCompletedSomeday(
 }
 
 /**
+ * Clears the completed tasks of every given Someday list (F79), one
+ * transaction: read and write together, so a stale screen cannot delete a
+ * task that moved, was reopened or was deleted since the screen loaded.
+ */
+export function clearAllCompletedSomeday(
+    lists: number[],
+    options: MutationOptions = {},
+): Promise<number> {
+    const columns = [...new Set(lists)];
+
+    return write(
+        async () => {
+            const rows: Task[] = [];
+
+            for (const list of columns) {
+                const items = await queryListTasks({ date: null, list });
+
+                for (const item of items) {
+                    if (item.done) {
+                        rows.push(tombstone(item));
+                    }
+                }
+            }
+
+            return { rows, result: rows.length };
+        },
+        options,
+        { mode: 'keep' },
+    );
+}
+
+/**
  * Brings back a soft-deleted task (undo of a single `deleteTask`). With an
  * occurrence id it restores that occurrence's exception. The restore is a
  * newer change, so it also wins over the tombstone on other devices. To undo

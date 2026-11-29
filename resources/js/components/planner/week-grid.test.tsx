@@ -7,12 +7,14 @@ import {
     within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { ScopePromptProvider } from '@/components/planner/scope-prompt';
 import { WeekGrid } from '@/components/planner/week-grid';
+import { Toaster } from '@/components/ui/sonner';
 import { db, wipeLocalDatabase } from '@/lib/db/database';
 import { convertListToNote, createList, setListArchived } from '@/lib/db/lists';
-import { createTask } from '@/lib/db/tasks';
+import { createTask, listTasksIn, toggleDone } from '@/lib/db/tasks';
 
 // In vitest's happy-dom environment `window.innerWidth = n` only shadows the
 // global; the real window that `matchMedia` evaluates against stays put.
@@ -39,7 +41,12 @@ describe('WeekGrid', () => {
         // Desktop by default; the F55 phone test sets its own width.
         setViewportWidth(1024);
     });
-    afterEach(cleanup);
+    // Sonner keeps toasts in a module-level store across tests; drop them
+    // so a later test's Toaster does not re-render an earlier test's toast.
+    afterEach(() => {
+        toast.dismiss();
+        cleanup();
+    });
 
     it('lists the days in reading order, then Someday, on every window shape', async () => {
         render(
@@ -445,5 +452,168 @@ describe('WeekGrid', () => {
         await waitFor(async () =>
             expect((await db.someday_lists.get(list.id))?.note).toBe('Keep it'),
         );
+    });
+
+    it('expands a list chip in place on phones, pushing the lists below down (F78)', async () => {
+        await createList('Shed');
+        await createList('Homelab');
+        localStorage.setItem('plain-week.view', 'lists');
+        setViewportWidth(412); // Below the planner's desktop breakpoint.
+        const user = userEvent.setup();
+
+        render(
+            <ScopePromptProvider>
+                <WeekGrid
+                    weekStart={new Date(2026, 9, 12)}
+                    today="2026-10-15"
+                    onOpenTask={() => {}}
+                />
+            </ScopePromptProvider>,
+        );
+
+        // Both lists start expanded, in display order.
+        await waitFor(() =>
+            expect(screen.getAllByRole('region')).toHaveLength(2),
+        );
+
+        // Collapse the first list: it becomes a chip in its own slot, above
+        // the second list's section — not below it, and not in a separate
+        // chip row.
+        await user.click(
+            await screen.findByRole('button', {
+                name: 'Collapse the Shed list',
+            }),
+        );
+        await waitFor(() =>
+            expect(screen.getAllByRole('region')).toHaveLength(1),
+        );
+
+        const flow = document.querySelector('[data-in-place-flow]');
+        expect(flow).not.toBeNull();
+        expect(document.querySelector('[data-collapsed-lists]')).toBeNull();
+        const [chipSlot, sectionSlot] = Array.from(flow!.children);
+        expect(chipSlot?.textContent).toContain('Shed');
+        expect(sectionSlot?.textContent).toContain('Homelab');
+
+        // Expand the chip: the section returns to its own slot, above the
+        // Homelab section — the list never jumps to the bottom of the stack.
+        await user.click(
+            screen.getByRole('button', { name: 'Expand the Shed list' }),
+        );
+        await waitFor(() =>
+            expect(screen.getAllByRole('region')).toHaveLength(2),
+        );
+        const [shed, homelab] = Array.from(flow!.children);
+        expect(shed?.textContent).toContain('Shed');
+        expect(homelab?.textContent).toContain('Homelab');
+        setViewportWidth(1024);
+    });
+
+    it('clears completed tasks from every list at once, one Undo (F79)', async () => {
+        const first = await createList('Shed');
+        const second = await createList('Homelab');
+        await createTask({ text: 'Paint', date: null, list: first.column });
+        const sweep = await createTask({
+            text: 'Sweep',
+            date: null,
+            list: first.column,
+        });
+        const wash = await createTask({
+            text: 'Wash',
+            date: null,
+            list: second.column,
+        });
+        await toggleDone(sweep.id);
+        await toggleDone(wash.id);
+        localStorage.setItem('plain-week.view', 'lists');
+        const user = userEvent.setup();
+
+        render(
+            <ScopePromptProvider>
+                <WeekGrid
+                    weekStart={new Date(2026, 9, 12)}
+                    today="2026-10-15"
+                    onOpenTask={() => {}}
+                />
+                <Toaster />
+            </ScopePromptProvider>,
+        );
+
+        // The Sonner Toaster adds its own region; count only the lists.
+        await waitFor(() =>
+            expect(
+                screen.getAllByRole('region', { name: /^(Shed|Homelab)$/ }),
+            ).toHaveLength(2),
+        );
+        await user.click(
+            screen.getByRole('button', { name: 'Clear all completed' }),
+        );
+
+        // Both done tasks are gone from every list; the open one stays.
+        await waitFor(() => {
+            expect(screen.queryByText('Sweep')).toBeNull();
+            expect(screen.queryByText('Wash')).toBeNull();
+        });
+        expect(screen.getByRole('button', { name: 'Paint' })).toBeDefined();
+        expect(
+            await listTasksIn({ date: null, list: first.column }),
+        ).toMatchObject([{ text: 'Paint' }]);
+        expect(
+            await listTasksIn({ date: null, list: second.column }),
+        ).toHaveLength(0);
+
+        // One Undo restores both tasks, each back in its own list.
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('button', { name: 'Sweep (done)' });
+        await screen.findByRole('button', { name: 'Wash (done)' });
+        expect(
+            await listTasksIn({ date: null, list: first.column }),
+        ).toHaveLength(2);
+        expect(
+            await listTasksIn({ date: null, list: second.column }),
+        ).toMatchObject([{ text: 'Wash', done: true }]);
+    });
+
+    it('does nothing when no list has completed tasks (F79)', async () => {
+        const first = await createList('Shed');
+        const second = await createList('Homelab');
+        await createTask({ text: 'Paint', date: null, list: first.column });
+        await createTask({ text: 'Wash', date: null, list: second.column });
+        localStorage.setItem('plain-week.view', 'lists');
+        const user = userEvent.setup();
+
+        render(
+            <ScopePromptProvider>
+                <WeekGrid
+                    weekStart={new Date(2026, 9, 12)}
+                    today="2026-10-15"
+                    onOpenTask={() => {}}
+                />
+                <Toaster />
+            </ScopePromptProvider>,
+        );
+
+        // The Sonner Toaster adds its own region; count only the lists.
+        await waitFor(() =>
+            expect(
+                screen.getAllByRole('region', { name: /^(Shed|Homelab)$/ }),
+            ).toHaveLength(2),
+        );
+        await user.click(
+            screen.getByRole('button', { name: 'Clear all completed' }),
+        );
+
+        // Nothing is cleared.
+        expect(screen.getByRole('button', { name: 'Paint' })).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Wash' })).toBeDefined();
+        expect(
+            await listTasksIn({ date: null, list: first.column }),
+        ).toMatchObject([{ text: 'Paint' }]);
+        expect(
+            await listTasksIn({ date: null, list: second.column }),
+        ).toMatchObject([{ text: 'Wash' }]);
+        // The (no-op) clear has settled through the same queue those reads
+        // did: it showed no toast.
+        expect(document.querySelector('[data-sonner-toast]')).toBeNull();
     });
 });
