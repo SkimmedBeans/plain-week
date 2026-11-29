@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { toDateKey } from '@/lib/db/dates';
 import { getSeries } from '@/lib/db/queries';
 import {
+    clearAllCompletedSomeday,
     clearCompletedSomeday,
     createUndoLog,
     createTask,
@@ -134,6 +135,25 @@ export function clearCompletedWithUndo(
 
     return settle(
         clearCompletedSomeday(list, taskIds, { undo }).then((count) => {
+            if (count > 0) {
+                rememberChange(undo, t('planner.completedCleared'), true);
+            }
+        }),
+        t('planner.clearCompletedFailed'),
+    );
+}
+
+/**
+ * Clears the completed tasks of every given Someday list at once (F79): one
+ * transaction and one toast, whose "Undo" restores every cleared task.
+ */
+export function clearAllCompletedWithUndo(
+    lists: number[],
+): Promise<void | undefined> {
+    const undo = createUndoLog();
+
+    return settle(
+        clearAllCompletedSomeday(lists, { undo }).then((count) => {
             if (count > 0) {
                 rememberChange(undo, t('planner.completedCleared'), true);
             }
