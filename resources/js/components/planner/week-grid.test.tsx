@@ -550,11 +550,11 @@ describe('WeekGrid', () => {
         );
 
         // Both done tasks are gone from every list; the open one stays.
+        await screen.findByRole('button', { name: 'Paint' });
         await waitFor(() => {
             expect(screen.queryByText('Sweep')).toBeNull();
             expect(screen.queryByText('Wash')).toBeNull();
         });
-        expect(screen.getByRole('button', { name: 'Paint' })).toBeDefined();
         expect(
             await listTasksIn({ date: null, list: first.column }),
         ).toMatchObject([{ text: 'Paint' }]);
@@ -603,9 +603,10 @@ describe('WeekGrid', () => {
             screen.getByRole('button', { name: 'Clear all completed' }),
         );
 
-        // Nothing is cleared.
-        expect(screen.getByRole('button', { name: 'Paint' })).toBeDefined();
-        expect(screen.getByRole('button', { name: 'Wash' })).toBeDefined();
+        // Nothing is cleared: both open tasks stay rendered (the task list
+        // renders asynchronously, so wait for it) and in the database.
+        await screen.findByRole('button', { name: 'Paint' });
+        await screen.findByRole('button', { name: 'Wash' });
         expect(
             await listTasksIn({ date: null, list: first.column }),
         ).toMatchObject([{ text: 'Paint' }]);
