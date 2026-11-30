@@ -11,6 +11,12 @@ export const IMAGE_MAX_SIDE = 1600;
 /** The most pictures a note holds (the server enforces the same). */
 export const NOTE_IMAGES_MAX = 20;
 
+export class NoteImagesFullError extends Error {
+    constructor() {
+        super('The note has the most pictures it can hold.');
+    }
+}
+
 /**
  * A picture scaled down so its longest side is at most `IMAGE_MAX_SIDE`, as
  * WebP (JPEG where the browser cannot encode WebP). Keeps phone photos to a
@@ -57,15 +63,30 @@ export async function addNoteImage(
     list: SomedayList,
     file: Blob,
 ): Promise<string> {
-    const images = list.images ?? [];
-    if (images.length >= NOTE_IMAGES_MAX) {
-        throw new Error('The note has the most pictures it can hold.');
-    }
-
     const blob = await downscaleImage(file);
     const id = uuidv7();
-    await db.note_images.put({ id, blob, uploaded: 0 });
-    await setListImages(list.id, [...images, id]);
+    await db.transaction(
+        'rw',
+        [db.someday_lists, db.list_outbox, db.note_images],
+        async () => {
+            const current = await db.someday_lists.get(list.id);
+            if (
+                !current ||
+                current.deleted_at !== null ||
+                current.note == null
+            ) {
+                throw new Error('Note is unavailable');
+            }
+
+            const images = current.images ?? [];
+            if (images.length >= NOTE_IMAGES_MAX) {
+                throw new NoteImagesFullError();
+            }
+
+            await db.note_images.put({ id, blob, uploaded: 0 });
+            await setListImages(list.id, [...images, id]);
+        },
+    );
     void uploadPendingImages();
 
     return id;
@@ -73,9 +94,20 @@ export async function addNoteImage(
 
 /** Takes a picture off a note (its local copy stays until the data is wiped). */
 export function removeNoteImage(list: SomedayList, id: string) {
-    return setListImages(
-        list.id,
-        (list.images ?? []).filter((item) => item !== id),
+    return db.transaction(
+        'rw',
+        [db.someday_lists, db.list_outbox],
+        async () => {
+            const current = await db.someday_lists.get(list.id);
+            if (!current || !current.images?.includes(id)) {
+                return null;
+            }
+
+            return setListImages(
+                list.id,
+                current.images.filter((item) => item !== id),
+            );
+        },
     );
 }
 
@@ -89,12 +121,12 @@ let uploading: Promise<void> | null = null;
 export function uploadPendingImages(): Promise<void> {
     uploading ??= (async () => {
         try {
-            const pending = await db.note_images
-                .where('uploaded')
-                .equals(0)
-                .toArray();
-
-            for (const image of pending) {
+            const pending = db.note_images.where('uploaded').equals(0);
+            for (
+                let image = await pending.first();
+                image;
+                image = await pending.first()
+            ) {
                 const body = new FormData();
                 body.append('id', image.id);
                 body.append(

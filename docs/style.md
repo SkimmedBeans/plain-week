@@ -389,7 +389,8 @@ Row behaviour:
   tasks) and ends the note. A note shows a notebook icon in place of the open count.
 - A note shows its pictures (F25) under the text, full width, each with a remove button. "Add picture" is in the
   note's ⋮ menu and an icon in its card (F34); it opens the shown note's hidden `accept="image/*"` file input through
-  `lib/notes/picture-requests.ts` (so phones offer the camera).
+  `lib/notes/picture-requests.ts` (so phones offer the camera). Pasting an image into the note editor adds it beneath
+  the text and works offline. Plain text still pastes into the editor.
 - Striped rows (F36, F37; `plain-week.stripes`, on unless turned off): the grids and the list card carry
   `data-stripes`, every odd row `data-stripe`, and each list sets `--stripe` (`stripeColor` in
   `lib/planner/device-settings.ts`): 75% `--muted` on days, Someday and uncoloured lists, 16% of the title colour on
