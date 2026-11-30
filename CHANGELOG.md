@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
+- Paste rich text into notes with its formatting — bold, italic, underline, strikethrough, and bullet and numbered
+  lists — and see it again when you reopen the note. Existing plain-text notes are unchanged, and copying, searching
+  and converting a note to tasks still see its plain text.
+
 ## [0.7.0] - 2026-11-30
 
 - Paste clipboard images directly into notes, including while offline.
@@ -1108,7 +1114,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.1...v0.5.2
