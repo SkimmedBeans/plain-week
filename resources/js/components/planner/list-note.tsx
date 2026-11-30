@@ -7,7 +7,7 @@ import { NOTE_MAX, setListNote } from '@/lib/db/lists';
 import type { SomedayList } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
 import {
-    NOTE_IMAGES_MAX,
+    NoteImagesFullError,
     addNoteImage,
     loadNoteImage,
     removeNoteImage,
@@ -41,6 +41,20 @@ export function ListNote({
     const writing = useRef<{ text: string } | null>(null);
     const [saveFailed, setSaveFailed] = useState(false);
     const note = list.note ?? '';
+
+    const addPictures = async (files: File[]) => {
+        for (const file of files) {
+            try {
+                await addNoteImage(list, file);
+            } catch (error) {
+                if (error instanceof NoteImagesFullError) {
+                    toast.error(t('planner.picturesFull'));
+                    break;
+                }
+                toast.error(t('planner.pictureFailed'));
+            }
+        }
+    };
 
     const save = () => {
         window.clearTimeout(timer.current);
@@ -142,6 +156,15 @@ export function ListNote({
                         timer.current = window.setTimeout(save, SAVE_DELAY_MS);
                     }}
                     onBlur={save}
+                    onPaste={(event) => {
+                        const images = Array.from(
+                            event.clipboardData.files,
+                        ).filter((file) => file.type.startsWith('image/'));
+                        if (images.length > 0) {
+                            event.preventDefault();
+                            void addPictures(images);
+                        }
+                    }}
                     className={cn(
                         'col-start-1 row-start-1 min-h-40 min-w-0 shrink-0 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 leading-6 shadow-none focus-visible:ring-0 lg:text-sm dark:bg-transparent',
                         measureWidth && 'lg:min-h-12',
@@ -162,7 +185,7 @@ export function ListNote({
                     </Button>
                 </div>
             )}
-            <NotePictures list={list} />
+            <NotePictures list={list} onAdd={addPictures} />
         </div>
     );
 }
@@ -172,7 +195,13 @@ export function ListNote({
  * server the first time when it was added elsewhere), with a button that
  * adds one from the camera or files and one per picture that removes it.
  */
-function NotePictures({ list }: { list: SomedayList }) {
+function NotePictures({
+    list,
+    onAdd,
+}: {
+    list: SomedayList;
+    onAdd: (files: File[]) => Promise<void>;
+}) {
     const input = useRef<HTMLInputElement>(null);
     const images = list.images ?? [];
 
@@ -181,23 +210,6 @@ function NotePictures({ list }: { list: SomedayList }) {
         () => onAddPictureRequest(list.id, () => input.current?.click()),
         [list.id],
     );
-
-    const add = async (file: File) => {
-        if (images.length >= NOTE_IMAGES_MAX) {
-            toast.error(t('planner.picturesFull'));
-
-            return;
-        }
-        try {
-            await addNoteImage(list, file);
-        } catch {
-            toast.error(
-                images.length >= NOTE_IMAGES_MAX
-                    ? t('planner.picturesFull')
-                    : t('planner.pictureFailed'),
-            );
-        }
-    };
 
     return (
         <div data-note-pictures className="flex flex-col gap-2 px-1.5">
@@ -226,7 +238,7 @@ function NotePictures({ list }: { list: SomedayList }) {
                     const file = event.target.files?.[0];
                     event.target.value = '';
                     if (file) {
-                        void add(file);
+                        void onAdd([file]);
                     }
                 }}
             />

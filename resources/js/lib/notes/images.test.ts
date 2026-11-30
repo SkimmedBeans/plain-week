@@ -8,7 +8,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import { db, wipeLocalDatabase } from '@/lib/db/database';
-import { createList } from '@/lib/db/lists';
+import { createList, setListImages } from '@/lib/db/lists';
 import { loadNoteImage, removeNoteImage, uploadPendingImages } from './images';
 
 beforeEach(async () => {
@@ -94,9 +94,9 @@ describe('note pictures', () => {
 
     it('takes a picture off its note', async () => {
         const list = await createList('Shed');
-        const withImages = { ...list, images: ['a', 'b'] };
+        await setListImages(list.id, ['a', 'b']);
 
-        await removeNoteImage(withImages, 'a');
+        await removeNoteImage(list, 'a');
 
         expect((await db.someday_lists.get(list.id))!.images).toEqual(['b']);
     });
