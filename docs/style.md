@@ -410,7 +410,8 @@ Row behaviour:
   stacks the chips as one full-width row per list, directly under the New list / Expand all bar and above the
   grid (`max-lg:` classes in `week-grid.tsx` and `collapsed-lists.tsx`, F52); desktop keeps the wrapping chip row
   after the grid. On phones, named collapsed list headers also offer Move up and Move down. A collapsed list renders no task list, so the keyboard cursor skips it.
-- Desktop Notes cards follow the width of their longest text line with a minimum where space permits.
+- Desktop Notes cards follow the width of their longest text line with a minimum where space permits
+  (a formatted note measures its plain text, F80).
   The width cap leaves room for three cards per row, or five when the viewport is at least 21:9.
   With one or two cards, long notes can use more width. Short notes have a lower minimum height,
   and pictures scale down within the card. The desktop note editor opens in a wider, taller card.

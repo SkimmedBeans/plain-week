@@ -16,6 +16,7 @@ import {
 import type { SomedayList } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
 import { parsePlainTextList } from './list-text';
+import { noteToPlainText } from '@/lib/notes/rich';
 import { toastWithUndo } from './undo';
 import { plannerView, setListCollapsed } from './device-settings';
 
@@ -76,7 +77,7 @@ export async function noteToTasks(list: SomedayList): Promise<void> {
             }
 
             const parsed = parsePlainTextList(
-                current.note,
+                noteToPlainText(current.note),
                 t('planner.completedSection'),
             );
             for (const item of parsed) {

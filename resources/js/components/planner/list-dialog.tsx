@@ -73,6 +73,7 @@ import type { ParsedNewTask } from '@/lib/planner/smart-input';
 import { ListNote } from '@/components/planner/list-note';
 import { requestAddPicture } from '@/lib/notes/picture-requests';
 import { copyListTasks, copyWithToast } from '@/lib/planner/clipboard';
+import { noteToPlainText } from '@/lib/notes/rich';
 import { TASK_COLOR_STYLES } from '@/lib/planner/task-colors';
 import { toastWithUndo } from '@/lib/planner/undo';
 import { cn } from '@/lib/utils';
@@ -233,7 +234,7 @@ function ListDialogSession({
                     event.preventDefault();
                     const content = contentRef.current;
                     const note = focusNoteOnOpen
-                        ? content?.querySelector<HTMLTextAreaElement>(
+                        ? content?.querySelector<HTMLElement>(
                               '[data-list-note]',
                           )
                         : null;
@@ -359,7 +360,9 @@ function ListDialogSession({
                                         <DropdownMenuItem
                                             onSelect={() =>
                                                 void copyWithToast(
-                                                    list.note ?? '',
+                                                    noteToPlainText(
+                                                        list.note ?? '',
+                                                    ),
                                                     t('planner.noteCopied'),
                                                 )
                                             }
@@ -448,7 +451,9 @@ function ListDialogSession({
                                         onClick={() =>
                                             void (typeof list?.note === 'string'
                                                 ? copyWithToast(
-                                                      list.note,
+                                                      noteToPlainText(
+                                                          list.note,
+                                                      ),
                                                       t('planner.noteCopied'),
                                                   )
                                                 : copyListTasks(tasks ?? []))

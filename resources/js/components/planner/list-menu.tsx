@@ -50,6 +50,7 @@ import { isTaskColor, TASK_COLOR_STYLES } from '@/lib/planner/task-colors';
 import { requestAddPicture } from '@/lib/notes/picture-requests';
 import { listToNoteWithUndo, noteToTasks } from '@/lib/planner/note-actions';
 import { copyListTasks, copyWithToast } from '@/lib/planner/clipboard';
+import { noteToPlainText } from '@/lib/notes/rich';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -270,7 +271,7 @@ export function ListMenu({
                         onClick={() =>
                             void (isNote && fullList
                                 ? copyWithToast(
-                                      fullList.note ?? '',
+                                      noteToPlainText(fullList.note ?? ''),
                                       t('planner.noteCopied'),
                                   )
                                 : copyListTasks(tasks ?? []))

@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n';
 import { occurrenceId, occursOn, toItem } from '@/lib/recurrence/expand';
 import type { SeriesItem } from '@/lib/recurrence/expand';
 import { formatShortDate, formatWeekday } from './format';
+import { noteToPlainText } from '@/lib/notes/rich';
 
 /** The most results a search shows. */
 export const SEARCH_LIMIT = 50;
@@ -194,7 +195,7 @@ export async function searchPlanner(
             continue;
         }
         const isNote = typeof list.note === 'string';
-        const body = list.note ?? '';
+        const body = noteToPlainText(list.note ?? '');
         const haystack = normalizeForSearch(`${list.name}\n${body}`);
         if (!words.every((word) => haystack.includes(word))) {
             continue;

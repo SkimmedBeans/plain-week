@@ -1,8 +1,8 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { ClipboardEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { NOTE_MAX, setListNote } from '@/lib/db/lists';
 import type { SomedayList } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
@@ -15,6 +15,12 @@ import {
     watchImageUploads,
 } from '@/lib/notes/images';
 import { onAddPictureRequest } from '@/lib/notes/picture-requests';
+import {
+    editorToNote,
+    noteToNoteHtml,
+    noteToPlainText,
+    sanitizeNoteHtml,
+} from '@/lib/notes/rich';
 import { cn } from '@/lib/utils';
 
 /** How long typing pauses before the note is saved. */
@@ -25,6 +31,10 @@ const SAVE_DELAY_MS = 400;
  * written to the local database as you type (after a short pause, and when
  * the field is left). A change synced from another device shows while the
  * field is not being edited.
+ *
+ * The editor keeps pasted formatting (F80): bold, italic, underline,
+ * strikethrough and lists. A note without any of that is stored as plain
+ * text, so existing notes stay byte-for-byte what they were.
  */
 export function ListNote({
     list,
@@ -35,7 +45,8 @@ export function ListNote({
     className?: string;
     measureWidth?: boolean;
 }) {
-    const field = useRef<HTMLTextAreaElement>(null);
+    const field = useRef<HTMLDivElement>(null);
+    const started = useRef(false);
     const timer = useRef<number | undefined>(undefined);
     const draft = useRef<{ text: string } | null>(null);
     const writing = useRef<{ text: string } | null>(null);
@@ -106,16 +117,24 @@ export function ListNote({
         };
     }, []);
 
-    // A remote change, while not editing.
+    // First paint: show the stored note (plain text or rich, F80). While
+    // not editing, a change from another device shows instead.
     useEffect(() => {
         const element = field.current;
+        if (!element) {
+            return;
+        }
+        if (!started.current) {
+            started.current = true;
+            element.innerHTML = noteToNoteHtml(note);
+            return;
+        }
         if (
-            element &&
             document.activeElement !== element &&
             draft.current === null &&
-            element.value !== note
+            editorToNote(element) !== note
         ) {
-            element.value = note;
+            element.innerHTML = noteToNoteHtml(note);
         }
     }, [note]);
 
@@ -123,6 +142,99 @@ export function ListNote({
         watchImageUploads();
         void uploadPendingImages();
     }, []);
+
+    // Pasted content lands at the caret as sanitized nodes (F80).
+    const insertAtCaret = (content: HTMLElement) => {
+        const element = field.current;
+        if (!element) {
+            return;
+        }
+        element.focus();
+        const selection = window.getSelection();
+        let range: Range;
+        if (
+            selection &&
+            selection.rangeCount > 0 &&
+            element.contains(selection.anchorNode)
+        ) {
+            range = selection.getRangeAt(0).cloneRange();
+        } else {
+            range = document.createRange();
+            range.selectNodeContents(element);
+            range.collapse(false);
+        }
+        range.deleteContents();
+        let last: Node | null = null;
+        while (content.firstChild) {
+            const node = content.firstChild;
+            content.removeChild(node);
+            last = node;
+            range.insertNode(node);
+        }
+        if (last) {
+            range.setStartAfter(last);
+            range.setEndAfter(last);
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        }
+    };
+
+    // Every content change: store plain text or sanitized HTML (F80),
+    // keeping the stored note within its bound (the old Textarea's
+    // maxLength did this for plain text).
+    const handleInput = () => {
+        const element = field.current;
+        if (!element) {
+            return;
+        }
+        const text = editorToNote(element);
+        if (text.length > NOTE_MAX) {
+            element.innerHTML = noteToNoteHtml(note);
+            draft.current = null;
+            window.clearTimeout(timer.current);
+            timer.current = undefined;
+            return;
+        }
+        draft.current = { text };
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(save, SAVE_DELAY_MS);
+    };
+
+    const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+        const clipboard = event.clipboardData;
+        if (!clipboard) {
+            return;
+        }
+        const images = Array.from(clipboard.files).filter((file) =>
+            file.type.startsWith('image/'),
+        );
+        if (images.length > 0) {
+            event.preventDefault();
+            void addPictures(images);
+            return;
+        }
+        const html = clipboard.getData('text/html');
+        const text = clipboard.getData('text/plain');
+        if (html === '' && text === '') {
+            return;
+        }
+        event.preventDefault();
+        const container = document.createElement('div');
+        if (html !== '') {
+            container.innerHTML = sanitizeNoteHtml(html);
+        } else {
+            text.split(/\r?\n/).forEach((line, index) => {
+                if (index > 0) {
+                    container.appendChild(document.createElement('br'));
+                }
+                if (line !== '') {
+                    container.appendChild(document.createTextNode(line));
+                }
+            });
+        }
+        insertAtCaret(container);
+        handleInput();
+    };
 
     return (
         <div
@@ -140,33 +252,23 @@ export function ListNote({
                         aria-hidden="true"
                         className="invisible col-start-1 row-start-1 hidden h-0 overflow-hidden px-1.5 text-sm whitespace-pre"
                     >
-                        {note}
+                        {noteToPlainText(note)}
                     </span>
                 )}
-                <Textarea
+                <div
                     ref={field}
                     data-list-note
-                    defaultValue={note}
-                    maxLength={NOTE_MAX}
+                    contentEditable
+                    role="textbox"
+                    aria-multiline="true"
                     aria-label={t('planner.noteLabel', { name: list.name })}
-                    placeholder={t('planner.notePlaceholder')}
-                    onChange={(event) => {
-                        draft.current = { text: event.target.value };
-                        window.clearTimeout(timer.current);
-                        timer.current = window.setTimeout(save, SAVE_DELAY_MS);
-                    }}
+                    data-placeholder={t('planner.notePlaceholder')}
+                    tabIndex={0}
                     onBlur={save}
-                    onPaste={(event) => {
-                        const images = Array.from(
-                            event.clipboardData.files,
-                        ).filter((file) => file.type.startsWith('image/'));
-                        if (images.length > 0) {
-                            event.preventDefault();
-                            void addPictures(images);
-                        }
-                    }}
+                    onInput={handleInput}
+                    onPaste={handlePaste}
                     className={cn(
-                        'col-start-1 row-start-1 min-h-40 min-w-0 shrink-0 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 leading-6 shadow-none focus-visible:ring-0 lg:text-sm dark:bg-transparent',
+                        'col-start-1 row-start-1 min-h-40 min-w-0 shrink-0 overflow-hidden px-1.5 py-2 leading-6 outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] lg:text-sm',
                         measureWidth && 'lg:min-h-12',
                         !measureWidth && 'lg:min-h-80',
                     )}

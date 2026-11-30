@@ -384,7 +384,7 @@ describe('WeekGrid', () => {
         const row = screen.getByRole('button', { name: 'Ideas' });
         await user.click(row);
         const card = await screen.findByRole('dialog');
-        expect(card.querySelector('textarea')).not.toBeNull();
+        expect(card.querySelector('[data-list-note]')).not.toBeNull();
         expect(
             screen.getAllByRole('textbox', { name: 'Note: Ideas' }),
         ).toHaveLength(1);
