@@ -46,6 +46,8 @@ type Props = {
     placement: TaskPlacement;
     /** The named list's name, when `placement` is in one. */
     name?: string;
+    /** The named list's done tasks start folded (F86). */
+    foldCompleted?: boolean;
     /** Sorted tasks; `undefined` while the first local read is in progress. */
     tasks: PlannerTask[] | undefined;
     /** Accessible label of the empty row, e.g. "New task for Mon 12 Oct". */
@@ -78,6 +80,7 @@ export function TaskList({
     showAddPrompt = paper,
     placement,
     name,
+    foldCompleted = false,
     tasks,
     newTaskLabel,
     onOpenTask,
@@ -87,8 +90,10 @@ export function TaskList({
     // A day before today shows its done tasks folded (F29) until unfolded.
     const isPastDay =
         placement.date !== null && placement.date < toDateKey(new Date());
+    // Named lists in the Lists view start their done tasks folded (F86).
+    const foldable = isPastDay || foldCompleted;
     const [unfolded, setUnfolded] = useState(false);
-    const folded = isPastDay && !unfolded;
+    const folded = foldable && !unfolded;
     // Done tasks are shown below the open ones (and below the empty row),
     // under "Completed"; each group keeps its stored order, so an unticked
     // task returns to its place. The drag-and-drop data and the keyboard
@@ -274,7 +279,7 @@ export function TaskList({
                                     tasks={allDone}
                                     folded={folded}
                                     onToggle={
-                                        isPastDay
+                                        foldable
                                             ? () => setUnfolded(folded)
                                             : undefined
                                     }

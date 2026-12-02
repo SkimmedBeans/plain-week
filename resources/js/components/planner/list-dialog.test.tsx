@@ -7,13 +7,15 @@ import {
     within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { ScopePromptProvider } from '@/components/planner/scope-prompt';
 import { ListDialog } from '@/components/planner/list-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { wipeLocalDatabase } from '@/lib/db/database';
 import { createList, deleteList, queryLists } from '@/lib/db/lists';
-import { createTask, listTasksIn } from '@/lib/db/tasks';
+import type { PlannerTask } from '@/lib/recurrence/expand';
+import { createTask, listTasksIn, toggleDone } from '@/lib/db/tasks';
 
 const Card = ({ list }: { list: { id: string; column: number } | null }) => (
     <ScopePromptProvider>
@@ -33,6 +35,40 @@ const Card = ({ list }: { list: { id: string; column: number } | null }) => (
         <Toaster />
     </ScopePromptProvider>
 );
+
+// A named card with live tasks, the way the Lists view feeds it.
+const NamedCard = ({
+    list,
+}: {
+    list: { id: string; column: number } | null;
+}) => {
+    const tasks = useLiveQuery(
+        () =>
+            list === null
+                ? Promise.resolve([] as PlannerTask[])
+                : listTasksIn({ date: null, list: list.column }),
+        [list?.id],
+    );
+
+    return (
+        <ScopePromptProvider>
+            <ListDialog
+                identity={list ? { kind: 'named', id: list.id } : null}
+                weekStart={new Date('2026-10-12')}
+                placement={
+                    list
+                        ? { date: null, list: list.column }
+                        : { date: null, list: 0 }
+                }
+                tasks={tasks}
+                newTaskLabel="New task"
+                onOpenTask={() => {}}
+                onClose={() => {}}
+            />
+            <Toaster />
+        </ScopePromptProvider>
+    );
+};
 
 const cardDialog = () => screen.findByRole('dialog', { name: 'Edit list' });
 
@@ -169,5 +205,81 @@ describe('ListDialog', () => {
         await deleteList(list.id);
 
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('folds the named card’s completed tasks until unfolded (F86)', async () => {
+        const list = await createList('Ideas');
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: list.column,
+        });
+        await toggleDone(done.id);
+        await createTask({ text: 'Still open', date: null, list: list.column });
+        const user = userEvent.setup();
+        render(<NamedCard list={list} />);
+
+        const dialog = await cardDialog();
+        await within(dialog).findByRole('button', { name: 'Still open' });
+        // Folded by default: the done task is hidden.
+        expect(within(dialog).queryByText('Was done')).toBeNull();
+
+        await user.click(
+            within(dialog).getByRole('button', {
+                name: 'Completed (1), Show completed tasks',
+            }),
+        );
+        expect(await within(dialog).findByText('Was done')).toBeTruthy();
+
+        await user.click(
+            within(dialog).getByRole('button', {
+                name: 'Completed (1), Hide completed tasks',
+            }),
+        );
+        expect(within(dialog).queryByText('Was done')).toBeNull();
+    });
+
+    it('keeps Clear completed usable while the card’s section is folded', async () => {
+        const list = await createList('Ideas');
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: list.column,
+        });
+        await toggleDone(done.id);
+        const user = userEvent.setup();
+        render(<NamedCard list={list} />);
+
+        const dialog = await cardDialog();
+        // Folded: the done task is not shown, but Clear completed is.
+        expect(within(dialog).queryByText('Was done')).toBeNull();
+        await user.click(
+            within(dialog).getByRole('button', { name: 'Clear completed' }),
+        );
+
+        await waitFor(() => {
+            expect(within(dialog).queryByText('Was done')).toBeNull();
+            expect(
+                within(dialog).queryByRole('button', { name: /Completed \(/ }),
+            ).toBeNull();
+        });
+        expect(await listTasksIn({ date: null, list: list.column })).toEqual(
+            [],
+        );
+    });
+
+    it('shows no Completed section for a card without completed tasks', async () => {
+        const list = await createList('Ideas');
+        await createTask({ text: 'Only open', date: null, list: list.column });
+        render(<NamedCard list={list} />);
+
+        const dialog = await cardDialog();
+        await within(dialog).findByRole('button', { name: 'Only open' });
+        expect(
+            within(dialog).queryByRole('button', { name: /Completed \(/ }),
+        ).toBeNull();
+        expect(
+            within(dialog).queryByRole('button', { name: 'Clear completed' }),
+        ).toBeNull();
     });
 });

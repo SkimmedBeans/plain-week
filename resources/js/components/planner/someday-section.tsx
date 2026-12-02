@@ -314,6 +314,7 @@ export function SomedaySection({
                         tasks={tasks}
                         newTaskLabel={`New ${list.name} task`}
                         paper={paper}
+                        foldCompleted={isNamed}
                         onOpenTask={onOpenTask}
                     />
                 </>

@@ -562,8 +562,21 @@ describe('WeekGrid', () => {
             await listTasksIn({ date: null, list: second.column }),
         ).toHaveLength(0);
 
-        // One Undo restores both tasks, each back in its own list.
+        // One Undo restores both tasks, each back in its own list, folded by
+        // the Lists view's default fold (F86); unfold each list to check.
         await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await waitFor(() =>
+            expect(
+                screen.getAllByRole('button', {
+                    name: 'Completed (1), Show completed tasks',
+                }),
+            ).toHaveLength(2),
+        );
+        for (const toggle of screen.getAllByRole('button', {
+            name: 'Completed (1), Show completed tasks',
+        })) {
+            await user.click(toggle);
+        }
         await screen.findByRole('button', { name: 'Sweep (done)' });
         await screen.findByRole('button', { name: 'Wash (done)' });
         expect(
