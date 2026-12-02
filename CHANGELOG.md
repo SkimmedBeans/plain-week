@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-02
+
+- In the Lists view, a list's completed tasks now fold away behind a "Completed (n)" toggle that is collapsed
+  by default each time the list is shown, so the list's open tasks stay visible; tap or click the toggle to
+  show or hide them, and Clear completed still works while they are folded. A list with no completed tasks
+  looks exactly as before.
+
 ## [0.8.3] - 2026-12-02
 
 - On phones, note text now wraps to the card's width, so long words and URLs no longer run past the
@@ -1132,6 +1139,7 @@ between devices.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
 [Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...HEAD
+[0.8.4]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...v0.8.1

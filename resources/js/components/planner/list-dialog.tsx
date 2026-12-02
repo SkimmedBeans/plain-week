@@ -529,6 +529,7 @@ function ListDialogSession({
                             name={name}
                             tasks={tasks}
                             newTaskLabel={newTaskLabel}
+                            foldCompleted={isNamed}
                             onOpenTask={handleOpenTask}
                         />
                     </ListCardDnd>
@@ -571,6 +572,8 @@ type TaskListProps = {
     name?: string;
     tasks: PlannerTask[] | undefined;
     newTaskLabel: string;
+    /** The named card's done tasks start folded (F86). */
+    foldCompleted?: boolean;
     onOpenTask: (taskId: string) => void;
 };
 
@@ -587,6 +590,7 @@ function ListCardTaskList({
     name,
     tasks,
     newTaskLabel,
+    foldCompleted = false,
     onOpenTask,
 }: TaskListProps) {
     const newTaskInput = useRef<HTMLInputElement>(null);
@@ -600,17 +604,26 @@ function ListCardTaskList({
             ...all.filter((task) => task.done),
         ];
     }, [tasks]);
-    const doneCount = listTasks.filter((task) => task.done).length;
-    const firstDoneId =
-        doneCount > 0 ? listTasks[listTasks.length - doneCount].id : null;
-    const taskCount = listTasks.length;
+    const allDone = listTasks.filter((task) => task.done);
+    // The named card shows its done tasks folded until unfolded (F86); the
+    // session remounts per list, so it is folded each time the card opens.
+    const [unfolded, setUnfolded] = useState(false);
+    const folded = foldCompleted && !unfolded;
+    // Folded done tasks are not rendered: drops only see the shown rows.
+    const visibleTasks = useMemo(
+        () => (folded ? listTasks.filter((task) => !task.done) : listTasks),
+        [folded, listTasks],
+    );
+    const doneCount = allDone.length;
+    const firstDoneId = doneCount > 0 ? allDone[0].id : null;
+    const taskCount = visibleTasks.length;
     const listKey = placementKey(placement);
     const { setNodeRef } = useDroppable({
         id: listDroppableId(listKey),
         data: {
             type: 'list',
             placement,
-            tasks: listTasks,
+            tasks: visibleTasks,
             name,
         } satisfies ListDropData,
     });
@@ -665,10 +678,10 @@ function ListCardTaskList({
             className="flex flex-col *:shrink-0"
         >
             <SortableContext
-                items={listTasks.map((task) => task.id)}
+                items={visibleTasks.map((task) => task.id)}
                 strategy={verticalListSortingStrategy}
             >
-                {listTasks.map((task, index) => (
+                {visibleTasks.map((task, index) => (
                     <Fragment key={rowKey(task)}>
                         {task.id === firstDoneId && (
                             <>
@@ -687,7 +700,13 @@ function ListCardTaskList({
                                 />
                                 <CompletedHeading
                                     placement={placement}
-                                    tasks={listTasks.slice(-doneCount)}
+                                    tasks={allDone}
+                                    folded={folded}
+                                    onToggle={
+                                        foldCompleted
+                                            ? () => setUnfolded(folded)
+                                            : undefined
+                                    }
                                 />
                             </>
                         )}
@@ -698,7 +717,7 @@ function ListCardTaskList({
                             isCursor={false}
                             stripe={index % 2 === 1}
                             placement={placement}
-                            tasks={listTasks}
+                            tasks={visibleTasks}
                             name={name}
                             onOpen={onOpenTask}
                             onToggleDone={handleToggleDone}
@@ -708,6 +727,24 @@ function ListCardTaskList({
                     </Fragment>
                 ))}
             </SortableContext>
+            {folded && doneCount > 0 && (
+                <>
+                    {indicatorBefore === null && taskCount === 0 && (
+                        <DropIndicator />
+                    )}
+                    <NewTaskRow
+                        ref={newTaskInput}
+                        label={newTaskLabel}
+                        onSubmit={handleSubmit}
+                    />
+                    <CompletedHeading
+                        placement={placement}
+                        tasks={allDone}
+                        folded
+                        onToggle={() => setUnfolded(true)}
+                    />
+                </>
+            )}
             {doneCount === 0 && (
                 <>
                     {indicatorBefore === null && taskCount === 0 && (

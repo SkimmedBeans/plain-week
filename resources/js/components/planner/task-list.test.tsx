@@ -540,3 +540,149 @@ describe('TaskList with tasks', () => {
         ]);
     });
 });
+
+const NAMED_LABEL = 'New Ideas task';
+
+// A named list in the Lists view: its done tasks start folded (F86).
+function NamedList({
+    column,
+    onOpenTask = () => {},
+}: {
+    column: number;
+    onOpenTask?: (id: string) => void;
+}) {
+    const tasks = useLiveQuery(
+        () => listTasksIn({ date: null, list: column }),
+        [],
+    );
+
+    return (
+        <ScopePromptProvider>
+            <TaskList
+                placement={{ date: null, list: column }}
+                name="Ideas"
+                tasks={tasks}
+                newTaskLabel={NAMED_LABEL}
+                foldCompleted
+                onOpenTask={onOpenTask}
+            />
+            <Toaster />
+        </ScopePromptProvider>
+    );
+}
+
+describe('TaskList in a named list (F86)', () => {
+    it('folds the completed tasks until unfolded', async () => {
+        const list = await createList('Ideas');
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: list.column,
+        });
+        await toggleDone(done.id);
+        await createTask({ text: 'Still open', date: null, list: list.column });
+        const user = userEvent.setup();
+        render(<NamedList column={list.column} />);
+
+        await screen.findByRole('button', { name: 'Still open' });
+        expect(screen.queryByText('Was done')).toBeNull();
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'Completed (1), Show completed tasks',
+            }),
+        );
+        expect(await screen.findByText('Was done')).toBeTruthy();
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'Completed (1), Hide completed tasks',
+            }),
+        );
+        expect(screen.queryByText('Was done')).toBeNull();
+    });
+
+    it('shows only the toggle, not the section, when everything is done', async () => {
+        const list = await createList('Ideas');
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: list.column,
+        });
+        await toggleDone(done.id);
+        render(<NamedList column={list.column} />);
+
+        await screen.findByRole('button', {
+            name: 'Completed (1), Show completed tasks',
+        });
+        expect(screen.queryByText('Was done')).toBeNull();
+        expect(screen.getByLabelText(NAMED_LABEL)).toBeTruthy();
+    });
+
+    it('keeps Clear completed usable while the section is folded', async () => {
+        const list = await createList('Ideas');
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: list.column,
+        });
+        await toggleDone(done.id);
+        await createTask({ text: 'Still open', date: null, list: list.column });
+        const user = userEvent.setup();
+        render(<NamedList column={list.column} />);
+
+        await screen.findByRole('button', { name: 'Still open' });
+        await user.click(
+            await screen.findByRole('button', { name: 'Clear completed' }),
+        );
+
+        await waitFor(() => {
+            expect(screen.queryByText('Was done')).toBeNull();
+            expect(
+                screen.queryByRole('button', { name: /Completed \(/ }),
+            ).toBeNull();
+            expect(
+                screen.queryByRole('button', { name: 'Clear completed' }),
+            ).toBeNull();
+        });
+        expect(
+            screen.getByRole('button', { name: 'Still open' }),
+        ).toBeDefined();
+        expect(
+            await listTasksIn({ date: null, list: list.column }),
+        ).toMatchObject([{ text: 'Still open', done: false }]);
+    });
+
+    it('shows no Completed section for a list without completed tasks', async () => {
+        const list = await createList('Ideas');
+        await createTask({ text: 'Only open', date: null, list: list.column });
+        render(<NamedList column={list.column} />);
+
+        await screen.findByRole('button', { name: 'Only open' });
+        expect(
+            screen.queryByRole('button', { name: /Completed \(/ }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Clear completed' }),
+        ).toBeNull();
+        expect(screen.getByLabelText(NAMED_LABEL)).toBeTruthy();
+    });
+
+    it('does not fold the base Someday list', async () => {
+        const done = await createTask({
+            text: 'Was done',
+            date: null,
+            list: 0,
+        });
+        await toggleDone(done.id);
+        render(<Someday />);
+
+        expect(await screen.findByText('Was done')).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: /Show completed/ }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Clear completed' }),
+        ).toBeDefined();
+    });
+});

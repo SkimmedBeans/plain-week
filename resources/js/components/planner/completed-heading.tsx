@@ -8,7 +8,8 @@ import type { PlannerTask } from '@/lib/recurrence/expand';
 /**
  * The "Completed (n)" label over a list's done tasks, with Clear completed in
  * Someday lists. With `onToggle` the label is a button that folds or unfolds
- * the done tasks (past days start folded, F29).
+ * the done tasks (past days start folded, F29; named lists in the Lists
+ * view, F86).
  */
 export function CompletedHeading({
     placement,
