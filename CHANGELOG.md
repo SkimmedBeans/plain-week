@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-02
+
+- On phones, the task's three-dot menu opens with a single tap again; pressing and holding a task row still
+  drags it, and in Move tasks mode the three-dot button still works as the drag handle, with a plain tap on
+  it opening the menu.
+
 ## [0.8.1] - 2026-12-02
 
 - In a note, the completed tasks written by "Convert to note" fold away behind a "Completed (n)" line that is
@@ -1120,7 +1126,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.6.0...v0.7.0

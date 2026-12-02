@@ -12,7 +12,7 @@ import {
     Tag,
     Trash2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
     ComponentType,
     KeyboardEvent,
@@ -447,13 +447,7 @@ export function TaskMenuButton({
     const handleShortcut = useMenuShortcuts(MENU_SHORTCUTS);
     const [open, setOpen] = useState(false);
     const belowLg = useIsBelowLg();
-    const pointerType = useRef<string>('');
-    const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
-    const cancelHold = () => {
-        window.clearTimeout(hold.current?.timer);
-        hold.current = null;
-    };
-    useEffect(() => () => window.clearTimeout(hold.current?.timer), []);
+    const pointerType = useRef('');
     const changeOpen = (nextOpen: boolean) => {
         onOpenChange(nextOpen);
         setOpen(nextOpen);
@@ -464,39 +458,15 @@ export function TaskMenuButton({
             <DropdownMenuTrigger
                 asChild
                 onPointerDown={(event) => {
+                    // Wait for a click so the drag sensor can claim a swipe.
                     pointerType.current = event.pointerType;
-                    if (belowLg && event.pointerType === 'touch') {
-                        event.preventDefault();
-                        const { clientX: x, clientY: y } = event;
-                        cancelHold();
-                        hold.current = {
-                            x,
-                            y,
-                            timer: window.setTimeout(() => {
-                                hold.current = null;
-                                changeOpen(true);
-                            }, 500),
-                        };
-                    } else if (showGrip && event.pointerType === 'mouse') {
-                        onGripMouseDown?.(event);
+                    if (showGrip) {
+                        if (event.pointerType === 'mouse') {
+                            onGripMouseDown?.(event);
+                        }
                         event.preventDefault();
                     }
                 }}
-                onPointerMove={(event) => {
-                    const start = hold.current;
-                    if (
-                        start &&
-                        Math.hypot(
-                            event.clientX - start.x,
-                            event.clientY - start.y,
-                        ) > 8
-                    ) {
-                        cancelHold();
-                    }
-                }}
-                onPointerUp={cancelHold}
-                onPointerCancel={cancelHold}
-                onLostPointerCapture={cancelHold}
             >
                 <Button
                     type="button"
@@ -505,15 +475,7 @@ export function TaskMenuButton({
                     aria-label={t('planner.moreTaskActions', {
                         text: task.text,
                     })}
-                    onClick={(event) => {
-                        if (
-                            showGrip &&
-                            event.detail > 0 &&
-                            pointerType.current === 'mouse'
-                        ) {
-                            changeOpen(!open);
-                        }
-                    }}
+                    onClick={showGrip ? () => changeOpen(!open) : undefined}
                     onContextMenu={(event) => {
                         if (belowLg && pointerType.current === 'touch') {
                             event.preventDefault();

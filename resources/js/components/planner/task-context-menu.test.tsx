@@ -32,6 +32,24 @@ import type { Task } from '@/lib/db/types';
 
 const DAY = '2026-10-12';
 
+// In vitest's happy-dom environment `window.innerWidth = n` only shadows the
+// global; the real window that `matchMedia` evaluates against stays put.
+// Reach that window through the prototype `defaultView` getter and resize it.
+function setViewportWidth(width: number): void {
+    let proto = Object.getPrototypeOf(document) as object | null;
+    while (proto && proto !== Object.prototype) {
+        const desc = Object.getOwnPropertyDescriptor(proto, 'defaultView');
+        if (desc?.get) {
+            (
+                desc.get.call(document) as unknown as { innerWidth: number }
+            ).innerWidth = width;
+            return;
+        }
+        proto = Object.getPrototypeOf(proto);
+    }
+    throw new Error('happy-dom defaultView getter not found');
+}
+
 function List({
     placement,
     onOpenTask = () => {},
@@ -470,5 +488,38 @@ describe('TaskMenuButton', () => {
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Plan trip' }),
         );
+    });
+
+    it('opens from the keyboard', async () => {
+        const { user } = await setup();
+
+        const more = screen.getByRole('button', {
+            name: 'More actions for Plan trip',
+        });
+        more.focus();
+        await user.keyboard('{Enter}');
+
+        expect(
+            await screen.findByRole('menu', { name: 'Task: Plan trip' }),
+        ).toBeTruthy();
+    });
+
+    it('opens on a single touch tap at phone width (F83)', async () => {
+        setViewportWidth(390);
+        try {
+            await setup();
+
+            const more = screen.getByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+            fireEvent.pointerDown(more, { pointerType: 'touch' });
+            fireEvent.pointerUp(more, { pointerType: 'touch' });
+
+            expect(
+                await screen.findByRole('menu', { name: 'Task: Plan trip' }),
+            ).toBeTruthy();
+        } finally {
+            setViewportWidth(1024);
+        }
     });
 });
