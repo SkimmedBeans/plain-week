@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-02
+
+- In a note, the completed tasks written by "Convert to note" fold away behind a "Completed (n)" line that is
+  collapsed by default, so the note's open text stays visible; tap it to show or hide the completed tasks. The
+  stored note is unchanged, and a note without a completed section looks exactly as before.
+
 ## [0.8.0] - 2026-11-30
 
 - Paste rich text into notes with its formatting — bold, italic, underline, strikethrough, and bullet and numbered
@@ -1114,7 +1120,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.5.2...v0.6.0

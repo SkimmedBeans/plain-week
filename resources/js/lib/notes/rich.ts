@@ -202,7 +202,12 @@ export function noteToPlainText(note: string): string {
     return isRichNote(note) ? htmlToPlainText(note) : note;
 }
 
-function htmlToPlainText(html: string): string {
+/**
+ * Stored HTML back to plain text: a line break per break, lists kept tight,
+ * three or more newlines collapsed to two, no leading or trailing newlines.
+ * Shared with the fold's serializer (`completed-fold.ts`).
+ */
+export function htmlToPlainText(html: string): string {
     const doc = parseUntrusted(html);
 
     const parts: string[] = [];

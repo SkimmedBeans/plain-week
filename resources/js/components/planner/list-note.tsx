@@ -16,11 +16,12 @@ import {
 } from '@/lib/notes/images';
 import { onAddPictureRequest } from '@/lib/notes/picture-requests';
 import {
-    editorToNote,
-    noteToNoteHtml,
-    noteToPlainText,
-    sanitizeNoteHtml,
-} from '@/lib/notes/rich';
+    applyCompletedFold,
+    noteEditorToNote,
+    noteVisibleText,
+    reconcileCompletedFold,
+} from '@/lib/notes/completed-fold';
+import { noteToNoteHtml, sanitizeNoteHtml } from '@/lib/notes/rich';
 import { cn } from '@/lib/utils';
 
 /** How long typing pauses before the note is saved. */
@@ -35,6 +36,10 @@ const SAVE_DELAY_MS = 400;
  * The editor keeps pasted formatting (F80): bold, italic, underline,
  * strikethrough and lists. A note without any of that is stored as plain
  * text, so existing notes stay byte-for-byte what they were.
+ *
+ * A note's "Completed" section (F24) is folded behind a "Completed (n)"
+ * toggle, collapsed by default (F82): display only, the stored note keeps
+ * every line.
  */
 export function ListNote({
     list,
@@ -52,6 +57,14 @@ export function ListNote({
     const writing = useRef<{ text: string } | null>(null);
     const [saveFailed, setSaveFailed] = useState(false);
     const note = list.note ?? '';
+    const label = t('planner.completedSection');
+
+    // Re-paints the stored note with the Completed fold applied (F82), so
+    // the note opens with its done tasks folded, collapsed by default.
+    const renderNote = (element: HTMLDivElement) => {
+        element.innerHTML = noteToNoteHtml(note);
+        applyCompletedFold(element, label);
+    };
 
     const addPictures = async (files: File[]) => {
         for (const file of files) {
@@ -126,15 +139,15 @@ export function ListNote({
         }
         if (!started.current) {
             started.current = true;
-            element.innerHTML = noteToNoteHtml(note);
+            renderNote(element);
             return;
         }
         if (
             document.activeElement !== element &&
             draft.current === null &&
-            editorToNote(element) !== note
+            noteEditorToNote(element, label) !== note
         ) {
-            element.innerHTML = noteToNoteHtml(note);
+            renderNote(element);
         }
     }, [note]);
 
@@ -187,9 +200,10 @@ export function ListNote({
         if (!element) {
             return;
         }
-        const text = editorToNote(element);
+        reconcileCompletedFold(element);
+        const text = noteEditorToNote(element, label);
         if (text.length > NOTE_MAX) {
-            element.innerHTML = noteToNoteHtml(note);
+            renderNote(element);
             draft.current = null;
             window.clearTimeout(timer.current);
             timer.current = undefined;
@@ -247,12 +261,14 @@ export function ListNote({
                 {measureWidth && (
                     // The hidden text shares the editor's grid cell, so the
                     // card's intrinsic width follows the note's longest line.
+                    // It holds the visible lines only (F82): the Completed
+                    // section is folded, so its lines must not widen the card.
                     <span
                         data-note-width
                         aria-hidden="true"
                         className="invisible col-start-1 row-start-1 hidden h-0 overflow-hidden px-1.5 text-sm whitespace-pre"
                     >
-                        {noteToPlainText(note)}
+                        {noteVisibleText(note)}
                     </span>
                 )}
                 <div
