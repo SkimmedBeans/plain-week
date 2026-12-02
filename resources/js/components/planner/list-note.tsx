@@ -284,7 +284,7 @@ export function ListNote({
                     onInput={handleInput}
                     onPaste={handlePaste}
                     className={cn(
-                        'col-start-1 row-start-1 min-h-40 min-w-0 shrink-0 overflow-hidden px-1.5 py-2 leading-6 outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] lg:text-sm',
+                        'col-start-1 row-start-1 min-h-40 min-w-0 shrink-0 overflow-hidden px-1.5 py-2 leading-6 wrap-anywhere outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] lg:text-sm',
                         measureWidth && 'lg:min-h-12',
                         !measureWidth && 'lg:min-h-80',
                     )}
