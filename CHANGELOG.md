@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- On phones, the task's three-dot menu opens with a single tap again; pressing and holding a task row still
+  drags it, and in Move tasks mode the three-dot button still works as the drag handle, with a plain tap on
+  it opening the menu.
+
 ## [0.8.1] - 2026-12-02
 
 - In a note, the completed tasks written by "Convert to note" fold away behind a "Completed (n)" line that is
