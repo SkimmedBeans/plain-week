@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-02
+
+- On phones, note text now wraps to the card's width, so long words and URLs no longer run past the
+  card's edge or make the screen scroll sideways.
+
 ## [0.8.2] - 2026-12-02
 
 - On phones, the task's three-dot menu opens with a single tap again; pressing and holding a task row still
@@ -1126,7 +1131,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SkimmedBeans/plain-week/compare/v0.7.0...v0.8.0
