@@ -931,3 +931,12 @@ Usage rules:
   and in a tooltip on the swatch (`TaskColorSwatch`'s `label` prop; the tooltip sits on the swatch, not on the menu or
   toggle item, so it does not override the item's `data-state`).
 - To change a color, change its two tokens in both themes and this table.
+
+### Reorder animation (F89)
+
+Task lists (`TaskList`, the list card), the Lists / Notes grids and the collapsed-chip row animate reordering with
+`hooks/use-reorder-animation.ts`: a `MutationObserver` on the container's child list compares each child's place with
+the last snapshot and slides moved children from their old place (FLIP, 180 ms, `ease-out`). Added and removed
+children are not animated (typing, swipe-to-delete and the drop line stay as they were); a `ResizeObserver` keeps the
+snapshot current when rows grow. Off under `prefers-reduced-motion`. In phone move mode (F87/F88) a list's ⋮ trigger
+is its drag grip (`ListMenu` `showGrip`, `touch-none`), as task rows' ⋮ are.

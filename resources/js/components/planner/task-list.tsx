@@ -23,6 +23,7 @@ import {
     useKeyboardCursorApi,
 } from '@/components/planner/keyboard-cursor';
 import { NewTaskRow } from '@/components/planner/new-task-row';
+import { useReorderAnimation } from '@/hooks/use-reorder-animation';
 import {
     listDroppableId,
     usePlannerDnd,
@@ -119,6 +120,7 @@ export function TaskList({
     const taskCount = visibleTasks.length;
     const openTotal = listTasks.length - doneCount;
     const scroller = useRef<HTMLDivElement | null>(null);
+    const animateReorder = useReorderAnimation<HTMLDivElement>();
     const [overflow, setOverflow] = useState({ top: false, bottom: false });
     const measure = useCallback(() => {
         const element = scroller.current;
@@ -227,6 +229,8 @@ export function TaskList({
             ref={(element) => {
                 setNodeRef(element);
                 scroller.current = element;
+                // F89: rows slide to their new place after a drop.
+                animateReorder(element);
             }}
             data-list={listKey}
             data-overflow-top={overflow.top || undefined}

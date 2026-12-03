@@ -208,12 +208,13 @@ describe('CollapsedLists', () => {
         ).toBeTruthy();
     });
 
-    it('shows a drag grip on a collapsed chip on a phone in move mode (F87)', async () => {
+    it('turns the chip menu into its drag grip on a phone in move mode (F87, F88)', async () => {
         const list = await createList('Ideas');
         setViewportWidth(390); // Below the planner's desktop breakpoint.
 
-        // In move mode the chip shows its grip, so a collapsed list can be
-        // reordered by dragging it — the same as the Week page's task rows.
+        // In move mode the chip's ⋮ becomes its grip, like the Week page's
+        // task rows: it drags the list, and the browser must not take the
+        // press for a scroll (touch-action: none), or nothing moves.
         render(
             <Chips
                 lists={[BASE, chip(list)]}
@@ -222,19 +223,25 @@ describe('CollapsedLists', () => {
             />,
         );
         const grip = screen.getByRole('button', {
-            name: 'Move the Ideas list',
+            name: 'More options for the Ideas list',
         });
         expect(grip.closest('[data-collapsed-lists]')).not.toBeNull();
-        // Visible grip, not the sr-only keyboard handle.
-        expect(grip.className).not.toContain('sr-only');
-
-        // Out of move mode the same handle is the sr-only keyboard grip.
-        cleanup();
-        render(<Chips lists={[BASE, chip(list)]} namedLists={[chip(list)]} />);
+        expect(grip.hasAttribute('data-list-grip')).toBe(true);
+        expect(grip.className).toContain('touch-none');
+        // The keyboard handle stays sr-only: there is one visible grip.
         expect(
             screen
                 .getByRole('button', { name: 'Move the Ideas list' })
                 .className.includes('sr-only'),
         ).toBe(true);
+
+        // Out of move mode the ⋮ is a plain menu button again.
+        cleanup();
+        render(<Chips lists={[BASE, chip(list)]} namedLists={[chip(list)]} />);
+        const menu = screen.getByRole('button', {
+            name: 'More options for the Ideas list',
+        });
+        expect(menu.hasAttribute('data-list-grip')).toBe(false);
+        expect(menu.className).not.toContain('touch-none');
     });
 });

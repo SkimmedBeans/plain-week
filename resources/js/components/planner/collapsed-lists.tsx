@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useIsBelowLg } from '@/hooks/use-mobile';
 import { useMobileTaskMove } from '@/hooks/use-mobile-task-move';
+import { useReorderAnimation } from '@/hooks/use-reorder-animation';
 import { useSomedayLists, useSomedayTasks } from '@/hooks/use-tasks';
 import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
@@ -64,12 +65,17 @@ export function CollapsedLists({
     onOpenTask,
     className,
 }: Props) {
+    // F89: chips slide to their new place after a reorder. Called before the
+    // early return: a hook must run on every render.
+    const animateReorder = useReorderAnimation<HTMLUListElement>();
+
     if (lists.length === 0) {
         return null;
     }
 
     return (
         <ul
+            ref={animateReorder}
             data-collapsed-lists
             aria-label={t('planner.collapsedLists')}
             className={cn(
@@ -214,24 +220,9 @@ export function CollapsedListChip({
                     variant="ghost"
                     size="icon-sm"
                     {...attributes}
-                    onMouseDown={
-                        showGrip
-                            ? (event) => listeners?.onMouseDown?.(event)
-                            : undefined
-                    }
-                    onTouchStart={
-                        showGrip
-                            ? (event) => listeners?.onTouchStart?.(event)
-                            : undefined
-                    }
                     aria-label={t('planner.moveList', { text: list.name })}
                     aria-describedby={instructionsId}
-                    className={cn(
-                        'shrink-0 rounded-full',
-                        showGrip
-                            ? 'cursor-grab opacity-70 hover:bg-transparent hover:text-inherit active:cursor-grabbing dark:hover:bg-transparent'
-                            : 'sr-only hover:bg-transparent focus-visible:not-sr-only',
-                    )}
+                    className="sr-only shrink-0 rounded-full hover:bg-transparent focus-visible:not-sr-only"
                 >
                     <GripVertical className="size-5" />
                 </Button>
@@ -281,6 +272,11 @@ export function CollapsedListChip({
                     canMoveEarlier={index > 0}
                     canMoveLater={index < namedLists.length - 1}
                     triggerClassName="rounded-full"
+                    showGrip={showGrip}
+                    onGripMouseDown={(event) => listeners?.onMouseDown?.(event)}
+                    onGripTouchStart={(event) =>
+                        listeners?.onTouchStart?.(event)
+                    }
                 />
             )}
             {isNamed && (
