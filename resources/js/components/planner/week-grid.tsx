@@ -7,6 +7,7 @@ import {
 import { AddList } from '@/components/planner/add-list';
 import { ArchivedListsDialog } from '@/components/planner/archived-lists';
 import { DayColumn } from '@/components/planner/day-column';
+import { useReorderAnimation } from '@/hooks/use-reorder-animation';
 import { ViewBar } from '@/components/planner/view-bar';
 import { SomedaySection } from '@/components/planner/someday-section';
 import {
@@ -62,6 +63,8 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
     const tasks = useWeekTasks(weekStart);
     const lists = useSomedayLists();
     const grid = useRef<HTMLDivElement>(null);
+    // F89: lists slide to their new place after a reorder.
+    const animateReorder = useReorderAnimation<HTMLDivElement>();
     const days = weekDateKeys(weekStart);
     const view = usePlannerView();
     const showWeek = view === 'week';
@@ -251,7 +254,10 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
                 // order — each list sits in its own slot, chip or expanded,
                 // and expanding pushes the lists below it down.
                 <div
-                    ref={grid}
+                    ref={(element) => {
+                        grid.current = element;
+                        animateReorder(element);
+                    }}
                     data-density={compact ? 'compact' : undefined}
                     data-stripes={stripes || undefined}
                     data-lists-view
@@ -295,7 +301,10 @@ export function WeekGrid({ weekStart, today, dayJump, onOpenTask }: Props) {
                 // Phones (F52): the collapsed rows sit above the grid,
                 // under the Add / Expand all bar.
                 <div
-                    ref={grid}
+                    ref={(element) => {
+                        grid.current = element;
+                        animateReorder(element);
+                    }}
                     data-density={compact ? 'compact' : undefined}
                     data-stripes={stripes || undefined}
                     data-lists-view

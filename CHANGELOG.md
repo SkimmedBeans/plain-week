@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-03
+
+- Fixed: on phones, move mode on the Lists page now really reorders lists. In move mode a list's ⋮ button (on a
+  collapsed chip and on an expanded list's header) turns into its grip, as on the Week page; dragging by it moves the
+  list, and a tap still opens the menu. The grip no longer lets the phone take the drag for a page scroll, which is why
+  nothing moved before.
+- Reordering is animated on desktop and phones: after a drop (or a move from a menu or another device) the tasks,
+  lists and list chips around it slide into their new places instead of jumping. Turned off when the device asks for
+  reduced motion.
+
 ## [0.8.5] - 2026-12-03
 
 - On phones, the Move tasks ⠿ button on the Lists page now works on the collapsed list chips as well: in move
@@ -1145,7 +1155,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.5...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.6...HEAD
+[0.8.6]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...v0.8.3

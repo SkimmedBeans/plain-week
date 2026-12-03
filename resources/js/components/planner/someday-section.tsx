@@ -16,6 +16,8 @@ import {
     usePlannerDnd,
 } from '@/components/planner/planner-dnd';
 import { Button } from '@/components/ui/button';
+import { useIsBelowLg } from '@/hooks/use-mobile';
+import { useMobileTaskMove } from '@/hooks/use-mobile-task-move';
 import { useSomedayLists, useSomedayTasks } from '@/hooks/use-tasks';
 import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
@@ -150,6 +152,10 @@ export function SomedaySection({
             index,
         },
     });
+    // Move mode on phones (F87, F88): the header's ⋮ becomes the list's grip.
+    const belowLg = useIsBelowLg();
+    const { movingTasks } = useMobileTaskMove();
+    const showGrip = belowLg && movingTasks && isNamed;
     const [archivedOpen, setArchivedOpen] = useState(false);
     const archivedCount =
         list.column === 0
@@ -280,6 +286,13 @@ export function SomedaySection({
                                 canMoveEarlier={canMoveEarlier}
                                 canMoveLater={canMoveLater}
                                 triggerClassName="text-muted-foreground"
+                                showGrip={showGrip}
+                                onGripMouseDown={(event) =>
+                                    listeners?.onMouseDown?.(event)
+                                }
+                                onGripTouchStart={(event) =>
+                                    listeners?.onTouchStart?.(event)
+                                }
                             />
                         </>
                     )}

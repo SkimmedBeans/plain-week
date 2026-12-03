@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { CompletedHeading } from '@/components/planner/completed-heading';
 import { MobileTaskMoveButton } from '@/components/planner/mobile-task-move-button';
 import { NewTaskRow } from '@/components/planner/new-task-row';
+import { useReorderAnimation } from '@/hooks/use-reorder-animation';
 import {
     ListCardDnd,
     listDroppableId,
@@ -604,6 +605,7 @@ function ListCardTaskList({
             ...all.filter((task) => task.done),
         ];
     }, [tasks]);
+    const animateReorder = useReorderAnimation<HTMLDivElement>();
     const allDone = listTasks.filter((task) => task.done);
     // The named card shows its done tasks folded until unfolded (F86); the
     // session remounts per list, so it is folded each time the card opens.
@@ -673,7 +675,10 @@ function ListCardTaskList({
 
     return (
         <div
-            ref={setNodeRef}
+            ref={(element) => {
+                setNodeRef(element);
+                animateReorder(element);
+            }}
             data-list={listKey}
             className="flex flex-col *:shrink-0"
         >

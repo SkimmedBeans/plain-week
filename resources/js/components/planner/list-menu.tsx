@@ -1,7 +1,7 @@
 import { AlertDialog, Dialog } from '@/components/back-closable-dialog';
-import { EllipsisVertical } from 'lucide-react';
+import { EllipsisVertical, GripVertical } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEventHandler, TouchEventHandler } from 'react';
 import { TaskColorSwatch } from '@/components/planner/task-color-swatch';
 import { Button } from '@/components/ui/button';
 import {
@@ -70,6 +70,14 @@ type Props = {
     canMoveLater?: boolean;
     /** Extra classes for the trigger (the chip's round button). */
     triggerClassName?: string;
+    /**
+     * Move mode on phones (F87, F88): the trigger shows a grip and a press
+     * that moves drags the list (these start the list's drag); a tap still
+     * opens the menu.
+     */
+    showGrip?: boolean;
+    onGripMouseDown?: MouseEventHandler<HTMLButtonElement>;
+    onGripTouchStart?: TouchEventHandler<HTMLButtonElement>;
 };
 
 /**
@@ -86,7 +94,11 @@ export function ListMenu({
     canMoveEarlier = false,
     canMoveLater = false,
     triggerClassName,
+    showGrip = false,
+    onGripMouseDown,
+    onGripTouchStart,
 }: Props) {
+    const [menuOpen, setMenuOpen] = useState(false);
     // Narrowed once: property narrowing does not survive into closures.
     const namedListId = list.id;
     const color = list.color ?? 'none';
@@ -174,20 +186,47 @@ export function ListMenu({
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                <DropdownMenuTrigger
+                    asChild
+                    onPointerDown={(event) => {
+                        // In move mode a press may be a drag: open on the
+                        // click instead, so the drag sensor can claim it.
+                        if (showGrip) {
+                            if (event.pointerType === 'mouse') {
+                                onGripMouseDown?.(event);
+                            }
+                            event.preventDefault();
+                        }
+                    }}
+                >
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className={cn(triggerClassName)}
+                        data-list-grip={showGrip || undefined}
+                        onClick={
+                            showGrip ? () => setMenuOpen(!menuOpen) : undefined
+                        }
+                        onTouchStart={(event) => {
+                            if (showGrip) {
+                                event.stopPropagation();
+                                onGripTouchStart?.(event);
+                            }
+                        }}
+                        className={cn(
+                            triggerClassName,
+                            // The browser must not take the press for a
+                            // scroll, or the drag never starts on a phone.
+                            showGrip && 'cursor-grab touch-none',
+                        )}
                         aria-label={
                             isNote
                                 ? t('planner.noteOptions', { name: list.name })
                                 : t('planner.listOptions', { name: list.name })
                         }
                     >
-                        <EllipsisVertical />
+                        {showGrip ? <GripVertical /> : <EllipsisVertical />}
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
