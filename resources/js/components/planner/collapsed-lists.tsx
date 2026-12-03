@@ -1,11 +1,19 @@
-import { ChevronDown, NotebookText } from 'lucide-react';
-import { useState } from 'react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { ChevronDown, GripVertical, NotebookText } from 'lucide-react';
+import { useId, useState } from 'react';
 import {
     ListDialog,
     type ListCardIdentity,
 } from '@/components/planner/list-dialog';
 import { ListMenu } from '@/components/planner/list-menu';
+import {
+    columnDroppableId,
+    listDraggableId,
+    usePlannerDnd,
+} from '@/components/planner/planner-dnd';
 import { Button } from '@/components/ui/button';
+import { useIsBelowLg } from '@/hooks/use-mobile';
+import { useMobileTaskMove } from '@/hooks/use-mobile-task-move';
 import { useSomedayLists, useSomedayTasks } from '@/hooks/use-tasks';
 import type { TaskColor } from '@/lib/db/types';
 import { t } from '@/lib/i18n';
@@ -40,6 +48,13 @@ type Props = {
  * Phones (F52): the chips stack as one full-width row per list, so the row
  * can sit directly under the Add / Expand all bar of the Lists and Notes
  * views; desktop keeps the wrapping chip row.
+ *
+ * F87: a collapsed chip joins the F5 list drag, so a whole list can be
+ * reordered while it is collapsed, like the Week page's task rows in move
+ * mode: the header's ⠿ button turns on move mode, each chip shows a grip,
+ * and dragging it by the grip reorders the lists. Outside move mode the
+ * chip itself is the drag surface (like the expanded section's header),
+ * and the grip is an sr-only keyboard handle.
  */
 export function CollapsedLists({
     lists,
@@ -76,6 +91,29 @@ export function CollapsedLists({
     );
 }
 
+/** A thin line on the chip's edge showing where a dragged list will land. */
+function ChipDropIndicator({
+    edge,
+}: {
+    edge: 'start' | 'top' | 'end' | 'bottom';
+}) {
+    const before = edge === 'start' || edge === 'top';
+    return (
+        <div
+            data-list-drop-indicator
+            data-edge={edge}
+            aria-hidden
+            className={cn(
+                'pointer-events-none absolute z-[11] rounded-full bg-primary',
+                'inset-y-0 w-0.5',
+                before ? 'start-0' : 'end-0',
+                'max-lg:inset-x-0 max-lg:inset-y-auto max-lg:h-0.5 max-lg:w-auto',
+                before ? 'max-lg:top-0' : 'max-lg:bottom-0',
+            )}
+        />
+    );
+}
+
 export function CollapsedListChip({
     list,
     namedLists,
@@ -102,18 +140,102 @@ export function CollapsedListChip({
     const index = namedLists.findIndex((named) => named.id === id);
     const placement = { date: null, list: list.column } as const;
 
+    // F87: the chip joins the F5 list drag. Named lists are draggable (by
+    // their grip) and droppable, so a whole list can be reordered while it
+    // is collapsed. The droppable carries the list's index in the live
+    // order (every list, archived included) — the index `moveListTo` writes
+    // against, the same as the expanded section's header.
+    const isNamed = list.id !== undefined;
+    const liveIndex =
+        id !== undefined
+            ? allLists?.findIndex((item) => item.id === id) ?? -1
+            : -1;
+    const belowLg = useIsBelowLg();
+    const { movingTasks } = useMobileTaskMove();
+    // The grip shows on phones in move mode, like the Week page's rows.
+    const showGrip = belowLg && movingTasks && isNamed;
+    const instructionsId = useId();
+    const { activeListId, listIndicator } = usePlannerDnd();
+    const {
+        attributes,
+        listeners,
+        setNodeRef: setDragRef,
+        setActivatorNodeRef,
+    } = useDraggable({
+        id: listDraggableId(list.id ?? ''),
+        disabled: !isNamed,
+        data: {
+            type: 'listDrag',
+            listId: list.id ?? '',
+            name: list.name,
+            index: liveIndex,
+        },
+    });
+    const { setNodeRef: setColumnRef } = useDroppable({
+        id: columnDroppableId(list.id ?? ''),
+        disabled: !isNamed,
+        data: {
+            type: 'column',
+            listId: list.id ?? '',
+            name: list.name,
+            index: liveIndex,
+        },
+    });
+    // The chip is both the draggable node (it moves) and the drop target.
+    const setRefs = (node: HTMLElement | null) => {
+        setColumnRef(node);
+        setDragRef(node);
+    };
+    const listIndicatorEdge =
+        isNamed && listIndicator !== null && listIndicator.hit.listId === id
+            ? listIndicator.edge
+            : null;
+
     const Wrapper = as;
 
     return (
         <Wrapper
+            ref={isNamed ? setRefs : undefined}
             data-planner-jump={list.column === 0 ? 'someday' : undefined}
             tabIndex={list.column === 0 ? -1 : undefined}
+            {...(!showGrip && isNamed && listeners)}
             className={cn(
-                'flex items-center rounded-full border border-border max-lg:w-full max-lg:scroll-mt-32',
+                'relative flex items-center rounded-full border border-border max-lg:w-full max-lg:scroll-mt-32',
                 TASK_COLOR_STYLES[color].pill,
                 color !== 'none' && 'border-transparent',
+                !showGrip && isNamed && 'cursor-grab active:cursor-grabbing',
+                activeListId === id && 'opacity-60',
             )}
         >
+            {isNamed && (
+                <Button
+                    ref={setActivatorNodeRef}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    {...attributes}
+                    onMouseDown={
+                        showGrip
+                            ? (event) => listeners?.onMouseDown?.(event)
+                            : undefined
+                    }
+                    onTouchStart={
+                        showGrip
+                            ? (event) => listeners?.onTouchStart?.(event)
+                            : undefined
+                    }
+                    aria-label={t('planner.moveList', { text: list.name })}
+                    aria-describedby={instructionsId}
+                    className={cn(
+                        'shrink-0 rounded-full',
+                        showGrip
+                            ? 'cursor-grab opacity-70 hover:bg-transparent hover:text-inherit active:cursor-grabbing dark:hover:bg-transparent'
+                            : 'sr-only hover:bg-transparent focus-visible:not-sr-only',
+                    )}
+                >
+                    <GripVertical className="size-5" />
+                </Button>
+            )}
             <Button
                 type="button"
                 variant="ghost"
@@ -160,6 +282,14 @@ export function CollapsedListChip({
                     canMoveLater={index < namedLists.length - 1}
                     triggerClassName="rounded-full"
                 />
+            )}
+            {isNamed && (
+                <span id={instructionsId} className="sr-only">
+                    {t('planner.listDragInstructions')}
+                </span>
+            )}
+            {listIndicatorEdge !== null && (
+                <ChipDropIndicator edge={listIndicatorEdge} />
             )}
             <ListDialog
                 identity={card}

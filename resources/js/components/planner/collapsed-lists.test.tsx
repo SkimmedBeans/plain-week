@@ -14,12 +14,31 @@ import {
 } from '@/components/planner/collapsed-lists';
 import { ScopePromptProvider } from '@/components/planner/scope-prompt';
 import { Toaster } from '@/components/ui/sonner';
+import { MobileTaskMoveContext } from '@/hooks/use-mobile-task-move';
 import { wipeLocalDatabase } from '@/lib/db/database';
 import { convertListToNote, createList, queryLists } from '@/lib/db/lists';
 import type { SomedayList } from '@/lib/db/types';
 
 const WEEK_START = new Date(2026, 9, 12); // Monday 12 October 2026
 const TODAY = '2026-10-14';
+
+// In vitest's happy-dom environment `window.innerWidth = n` only shadows the
+// global; the real window that `matchMedia` evaluates against stays put.
+// Reach that window through the prototype `defaultView` getter and resize it.
+function setViewportWidth(width: number): void {
+    let proto = Object.getPrototypeOf(document) as object | null;
+    while (proto && proto !== Object.prototype) {
+        const desc = Object.getOwnPropertyDescriptor(proto, 'defaultView');
+        if (desc?.get) {
+            (
+                desc.get.call(document) as unknown as { innerWidth: number }
+            ).innerWidth = width;
+            return;
+        }
+        proto = Object.getPrototypeOf(proto);
+    }
+    throw new Error('happy-dom defaultView getter not found');
+}
 
 const BASE: CollapsibleList = { column: 0, name: 'Someday' };
 
@@ -36,19 +55,28 @@ function chip(list: SomedayList): CollapsibleList {
 function Chips({
     lists,
     namedLists,
+    moving = false,
 }: {
     lists: CollapsibleList[];
     namedLists: CollapsibleList[];
+    moving?: boolean;
 }) {
     return (
         <ScopePromptProvider>
-            <CollapsedLists
-                lists={lists}
-                namedLists={namedLists}
-                weekStart={WEEK_START}
-                today={TODAY}
-                onOpenTask={() => {}}
-            />
+            <MobileTaskMoveContext.Provider
+                value={{
+                    movingTasks: moving,
+                    toggleMovingTasks: () => {},
+                }}
+            >
+                <CollapsedLists
+                    lists={lists}
+                    namedLists={namedLists}
+                    weekStart={WEEK_START}
+                    today={TODAY}
+                    onOpenTask={() => {}}
+                />
+            </MobileTaskMoveContext.Provider>
             <Toaster />
         </ScopePromptProvider>
     );
@@ -178,5 +206,35 @@ describe('CollapsedLists', () => {
         expect(
             within(menu).getByRole('menuitem', { name: 'Delete note' }),
         ).toBeTruthy();
+    });
+
+    it('shows a drag grip on a collapsed chip on a phone in move mode (F87)', async () => {
+        const list = await createList('Ideas');
+        setViewportWidth(390); // Below the planner's desktop breakpoint.
+
+        // In move mode the chip shows its grip, so a collapsed list can be
+        // reordered by dragging it — the same as the Week page's task rows.
+        render(
+            <Chips
+                lists={[BASE, chip(list)]}
+                namedLists={[chip(list)]}
+                moving
+            />,
+        );
+        const grip = screen.getByRole('button', {
+            name: 'Move the Ideas list',
+        });
+        expect(grip.closest('[data-collapsed-lists]')).not.toBeNull();
+        // Visible grip, not the sr-only keyboard handle.
+        expect(grip.className).not.toContain('sr-only');
+
+        // Out of move mode the same handle is the sr-only keyboard grip.
+        cleanup();
+        render(<Chips lists={[BASE, chip(list)]} namedLists={[chip(list)]} />);
+        expect(
+            screen
+                .getByRole('button', { name: 'Move the Ideas list' })
+                .className.includes('sr-only'),
+        ).toBe(true);
     });
 });

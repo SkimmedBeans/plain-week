@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-03
+
+- On phones, the Move tasks ⠿ button on the Lists page now works on the collapsed list chips as well: in move
+  mode each chip shows a grip, and dragging a chip by its grip reorders that whole list among the others, just
+  like the Week page's tasks; tapping the button again (✓) ends move mode. Expanded lists and dragging a list
+  by its header grip work as before.
+
 ## [0.8.4] - 2026-12-02
 
 - In the Lists view, a list's completed tasks now fold away behind a "Completed (n)" toggle that is collapsed
@@ -1138,7 +1145,8 @@ between devices.
   app, so an instance without mail works.
 - **Documentation** for contributors and coding agents in `docs/` and `AGENTS.md`.
 
-[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.5...HEAD
+[0.8.5]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/SkimmedBeans/plain-week/compare/v0.8.1...v0.8.2
