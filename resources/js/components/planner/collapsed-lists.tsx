@@ -148,7 +148,7 @@ export function CollapsedListChip({
     const isNamed = list.id !== undefined;
     const liveIndex =
         id !== undefined
-            ? allLists?.findIndex((item) => item.id === id) ?? -1
+            ? (allLists?.findIndex((item) => item.id === id) ?? -1)
             : -1;
     const belowLg = useIsBelowLg();
     const { movingTasks } = useMobileTaskMove();
