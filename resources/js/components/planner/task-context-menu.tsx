@@ -369,9 +369,10 @@ function TaskMenuItems({
 /**
  * The context menu of a task row: right click on desktop, or Shift+F10 / the
  * context menu key on a focused row. A long press on a touch screen does not
- * open it (the row keeps that press for dragging, see `TaskRow`); touch users
- * get the same items from the row's "more" button (`TaskMenuButton`). The
- * actions are props so callers decide what each one does.
+ * open it (the row keeps that press for dragging, or on phones for editing
+ * the text, see `TaskRow`); touch users get the same items from the row's
+ * "more" button (`TaskMenuButton`). The actions are props so callers decide
+ * what each one does.
  */
 /**
  * Focus when a task menu closes: back to the task's row, wherever an action
