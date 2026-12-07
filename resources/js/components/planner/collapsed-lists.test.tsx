@@ -67,6 +67,7 @@ function Chips({
                 value={{
                     movingTasks: moving,
                     toggleMovingTasks: () => {},
+                    startMovingTasks: () => {},
                 }}
             >
                 <CollapsedLists
