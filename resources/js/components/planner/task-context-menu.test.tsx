@@ -18,9 +18,11 @@ import {
     vi,
 } from 'vite-plus/test';
 import { ScopePromptProvider } from '@/components/planner/scope-prompt';
+import { MENU_GRIP_LONG_PRESS_MS } from '@/components/planner/task-context-menu';
 import { TaskList } from '@/components/planner/task-list';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { MobileTaskMoveContext } from '@/hooks/use-mobile-task-move';
 import { db, wipeLocalDatabase } from '@/lib/db/database';
 import { createList } from '@/lib/db/lists';
 import { setLabelName } from '@/lib/db/labels';
@@ -515,6 +517,206 @@ describe('TaskMenuButton', () => {
             fireEvent.pointerDown(more, { pointerType: 'touch' });
             fireEvent.pointerUp(more, { pointerType: 'touch' });
 
+            expect(
+                await screen.findByRole('menu', { name: 'Task: Plan trip' }),
+            ).toBeTruthy();
+        } finally {
+            setViewportWidth(1024);
+        }
+    });
+
+    it('starts moving tasks on a stationary touch long press, without opening the menu (F90)', async () => {
+        setViewportWidth(390);
+        const start = vi.fn();
+        try {
+            await createTask({ text: 'Plan trip', date: DAY });
+            render(
+                <MobileTaskMoveContext.Provider
+                    value={{
+                        movingTasks: false,
+                        toggleMovingTasks: () => {},
+                        startMovingTasks: start,
+                    }}
+                >
+                    <List placement={{ date: DAY }} />
+                </MobileTaskMoveContext.Provider>,
+            );
+            const more = await screen.findByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+
+            vi.useFakeTimers();
+            try {
+                fireEvent.pointerDown(more, {
+                    pointerType: 'touch',
+                    clientX: 10,
+                    clientY: 10,
+                    isPrimary: true,
+                });
+                act(() => {
+                    vi.advanceTimersByTime(MENU_GRIP_LONG_PRESS_MS);
+                });
+                expect(start).toHaveBeenCalledTimes(1);
+                // The release's click must not open the menu.
+                fireEvent.pointerUp(more, { pointerType: 'touch' });
+                fireEvent.click(more);
+                expect(screen.queryByRole('menu')).toBeNull();
+            } finally {
+                vi.useRealTimers();
+            }
+        } finally {
+            setViewportWidth(1024);
+        }
+    });
+
+    it('does not start moving tasks when the hold moves (F90)', async () => {
+        setViewportWidth(390);
+        const start = vi.fn();
+        try {
+            await createTask({ text: 'Plan trip', date: DAY });
+            render(
+                <MobileTaskMoveContext.Provider
+                    value={{
+                        movingTasks: false,
+                        toggleMovingTasks: () => {},
+                        startMovingTasks: start,
+                    }}
+                >
+                    <List placement={{ date: DAY }} />
+                </MobileTaskMoveContext.Provider>,
+            );
+            const more = await screen.findByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+
+            vi.useFakeTimers();
+            try {
+                fireEvent.pointerDown(more, {
+                    pointerType: 'touch',
+                    clientX: 10,
+                    clientY: 10,
+                    isPrimary: true,
+                });
+                fireEvent.pointerMove(more, {
+                    pointerType: 'touch',
+                    clientX: 25,
+                    clientY: 10,
+                });
+                act(() => {
+                    vi.advanceTimersByTime(MENU_GRIP_LONG_PRESS_MS);
+                });
+                expect(start).not.toHaveBeenCalled();
+            } finally {
+                vi.useRealTimers();
+            }
+        } finally {
+            setViewportWidth(1024);
+        }
+    });
+
+    it('keeps opening on a tap after a cancelled hold (F90)', async () => {
+        setViewportWidth(390);
+        try {
+            await createTask({ text: 'Plan trip', date: DAY });
+            render(<List placement={{ date: DAY }} />);
+            const more = await screen.findByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+
+            // A hold that moves cancels itself; the next tap opens the menu.
+            fireEvent.pointerDown(more, {
+                pointerType: 'touch',
+                clientX: 10,
+                clientY: 10,
+                isPrimary: true,
+            });
+            fireEvent.pointerMove(more, {
+                pointerType: 'touch',
+                clientX: 25,
+                clientY: 10,
+            });
+            fireEvent.pointerUp(more, { pointerType: 'touch' });
+
+            fireEvent.pointerDown(more, { pointerType: 'touch' });
+            fireEvent.pointerUp(more, { pointerType: 'touch' });
+            fireEvent.click(more);
+
+            expect(
+                await screen.findByRole('menu', { name: 'Task: Plan trip' }),
+            ).toBeTruthy();
+        } finally {
+            setViewportWidth(1024);
+        }
+    });
+
+    it('toggles the menu on a touch tap of the grip button, swallowing its click (F90)', async () => {
+        setViewportWidth(390);
+        try {
+            await createTask({ text: 'Plan trip', date: DAY });
+            render(
+                <MobileTaskMoveContext.Provider
+                    value={{
+                        movingTasks: true,
+                        toggleMovingTasks: () => {},
+                        startMovingTasks: () => {},
+                    }}
+                >
+                    <List placement={{ date: DAY }} />
+                </MobileTaskMoveContext.Provider>,
+            );
+            const more = await screen.findByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+
+            // A touch tap on the grip opens the menu on release.
+            fireEvent.pointerDown(more, {
+                pointerType: 'touch',
+                clientX: 10,
+                clientY: 10,
+                isPrimary: true,
+            });
+            fireEvent.pointerUp(more, { pointerType: 'touch' });
+            expect(
+                await screen.findByRole('menu', { name: 'Task: Plan trip' }),
+            ).toBeTruthy();
+            // The compat click the touch still produces must not close it.
+            fireEvent.click(more);
+            expect(
+                screen.getByRole('menu', { name: 'Task: Plan trip' }),
+            ).toBeTruthy();
+
+            // A second grip tap closes it again, and its click does not
+            // reopen it.
+            fireEvent.pointerDown(more, { pointerType: 'touch' });
+            fireEvent.pointerUp(more, { pointerType: 'touch' });
+            fireEvent.click(more);
+            expect(screen.queryByRole('menu')).toBeNull();
+        } finally {
+            setViewportWidth(1024);
+        }
+    });
+
+    it('keeps toggling the grip menu on a mouse click (F90)', async () => {
+        setViewportWidth(390);
+        try {
+            await createTask({ text: 'Plan trip', date: DAY });
+            render(
+                <MobileTaskMoveContext.Provider
+                    value={{
+                        movingTasks: true,
+                        toggleMovingTasks: () => {},
+                        startMovingTasks: () => {},
+                    }}
+                >
+                    <List placement={{ date: DAY }} />
+                </MobileTaskMoveContext.Provider>,
+            );
+            const more = await screen.findByRole('button', {
+                name: 'More actions for Plan trip',
+            });
+
+            fireEvent.pointerDown(more, { pointerType: 'mouse' });
+            fireEvent.click(more);
             expect(
                 await screen.findByRole('menu', { name: 'Task: Plan trip' }),
             ).toBeTruthy();

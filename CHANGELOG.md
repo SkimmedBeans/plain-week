@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- On phones, pressing and holding a task's ⋮ button (Week days, Someday and named lists) now starts move
+  mode, the same as tapping the header's ⠿ button: the ⋮ buttons become grips and the tasks can be dragged.
+  A short tap on ⋮ still opens the task menu, and letting go of the hold does not open it. A hold that moves
+  the finger more than about 10 pixels counts as a swipe, not a hold. Tapping ⠿/✓ ends move mode as before.
+
 ## [0.8.6] - 2026-12-03
 
 - Fixed: on phones, move mode on the Lists page now really reorders lists. In move mode a list's ⋮ button (on a
