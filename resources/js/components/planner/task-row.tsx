@@ -6,7 +6,7 @@ import {
     Repeat,
     Trash2,
 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
@@ -96,6 +96,17 @@ const TASK_SWIPE_DISTANCE_PX = 64;
 /** A second tap this soon after the first opens the card instead (F19). */
 export const DOUBLE_TAP_MS = 350;
 const SWIPE_SETTLE_MS = 170;
+
+/**
+ * A stationary touch hold on the task's text this long opens inline
+ * editing with the caret at the pressed position (F91), instead of the
+ * tap's card. A hold that moves past TEXT_HOLD_TOLERANCE_PX (a tap's
+ * wobble, a swipe, a scroll) cancels it.
+ */
+export const TEXT_LONG_PRESS_MS = 500;
+// A finger's jitter before the press is no longer a hold: about the same as
+// dnd-kit's touch drag tolerance (planner-dnd.tsx).
+const TEXT_HOLD_TOLERANCE_PX = 10;
 
 type TaskSwipe = {
     pointerId: number;
@@ -359,8 +370,9 @@ export function TaskLabel({ task }: { task: PlannerTask }) {
  * button, visible only while focused, picks the task up with Space or Enter.
  *
  * Right click or Shift+F10 / the context menu key open the task's context
- * menu. On a touch screen a long press only drags: the row's "more" button
- * (⋮) opens the same items instead.
+ * menu. On phones a press and hold on the text opens inline editing with
+ * the caret at the pressed point (F91); on wider touch screens a long press
+ * only drags. The row's "more" button (⋮) opens the same items instead.
  */
 export function TaskRow({
     task,
@@ -417,6 +429,22 @@ export function TaskRow({
     const swipeSurface = useRef<HTMLDivElement>(null);
     const swipeAnimation = useRef<Animation | undefined>(undefined);
     const committingSwipe = useRef(false);
+    // The F91 hold: where the touch press on the text started, and the
+    // timer that opens the inline editor there if the finger stays put.
+    const holdStart = useRef<{
+        x: number;
+        y: number;
+        pointerId: number;
+    } | null>(null);
+    const holdTimer = useRef<number | undefined>(undefined);
+
+    const cancelHold = () => {
+        window.clearTimeout(holdTimer.current);
+        holdTimer.current = undefined;
+        holdStart.current = null;
+    };
+
+    useEffect(() => () => window.clearTimeout(holdTimer.current), []);
     // The inline editor (F19): where its caret starts and when it opened.
     const [editing, setEditing] = useState<{
         caret: number;
@@ -468,6 +496,38 @@ export function TaskRow({
                 updateTask(task.id, { text }, { scope }),
             ).catch(() => toast.error(t('planner.updateTaskFailed')));
         }
+    };
+
+    /**
+     * The F91 hold fired: the finger has stayed put on the task's text for
+     * TEXT_LONG_PRESS_MS, so open the inline editor with the caret where
+     * the text was pressed, not at its end. The press's remaining travel no
+     * longer swipes the row (a drag would start from here), and the
+     * release's click lands on the editor instead of opening the card.
+     */
+    const fireHold = () => {
+        holdTimer.current = undefined;
+        const start = holdStart.current;
+        holdStart.current = null;
+
+        if (start === null) {
+            return;
+        }
+
+        taskSwipe.current = null;
+
+        const span =
+            textRef.current?.querySelector<HTMLElement>('[data-task-text]') ??
+            null;
+        const offset =
+            span === null ? null : textOffsetAt(span, start.x, start.y);
+
+        flushSync(() =>
+            setEditing({
+                caret: Math.min(offset ?? task.text.length, task.text.length),
+                openedAt: performance.now(),
+            }),
+        );
     };
 
     const schedulesSomeday = task.kind === 'task' && task.date === null;
@@ -584,6 +644,23 @@ export function TaskRow({
                               }
                             : null;
 
+                    // Phones (F91): a stationary hold on the text opens the
+                    // inline editor at the pressed point. A moved hold
+                    // cancels it, and the press's tap, swipe or scroll goes
+                    // on. On wider touch screens the hold keeps picking the
+                    // task up to drag (dnd-kit's touch sensor).
+                    if (belowLg && taskSwipe.current !== null) {
+                        holdStart.current = {
+                            x: event.clientX,
+                            y: event.clientY,
+                            pointerId: event.pointerId,
+                        };
+                        holdTimer.current = window.setTimeout(
+                            fireHold,
+                            TEXT_LONG_PRESS_MS,
+                        );
+                    }
+
                     // Skips Radix's own 700 ms touch long press, which would
                     // open the menu under a held drag. Click and focus are
                     // unaffected; only the emulated mouse events are dropped.
@@ -595,6 +672,18 @@ export function TaskRow({
                     }
                 }}
                 onPointerMove={(event) => {
+                    const hold = holdStart.current;
+                    if (
+                        hold !== null &&
+                        hold.pointerId === event.pointerId &&
+                        Math.hypot(
+                            event.clientX - hold.x,
+                            event.clientY - hold.y,
+                        ) > TEXT_HOLD_TOLERANCE_PX
+                    ) {
+                        cancelHold();
+                    }
+
                     const swipe = taskSwipe.current;
                     if (!swipe || swipe.pointerId !== event.pointerId) {
                         return;
@@ -626,6 +715,7 @@ export function TaskRow({
                 }}
                 onPointerUp={(event) => {
                     touchPressed.current = false;
+                    cancelHold();
                     const swipe = taskSwipe.current;
                     taskSwipe.current = null;
                     if (
@@ -653,6 +743,7 @@ export function TaskRow({
                 }}
                 onPointerCancel={() => {
                     touchPressed.current = false;
+                    cancelHold();
                     const swipe = taskSwipe.current;
                     taskSwipe.current = null;
                     if (swipe?.engaged) {

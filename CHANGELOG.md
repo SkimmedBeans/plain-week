@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- On phones, pressing and holding a task's text (Week days, Someday and named lists) now opens inline editing
+  with the caret where the text was pressed, so the text can be edited right at that spot; a short tap still
+  opens the task card and a double tap opens it too. A hold that moves the finger more than about 10 pixels is
+  not a hold: the swipe, tap or scroll goes on as before. The hold does not start a drag (dragging is via move
+  mode) and does not open the task menu or the browser's text-selection menu.
+
 ## [0.8.7] - 2026-12-07
 
 - On phones, pressing and holding a task's ⋮ button (Week days, Someday and named lists) now starts move
