@@ -12,7 +12,7 @@ import {
     Tag,
     Trash2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
     ComponentType,
     KeyboardEvent,
@@ -52,6 +52,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useIsBelowLg } from '@/hooks/use-mobile';
 import { useMenuShortcuts } from '@/hooks/use-menu-shortcuts';
+import { useMobileTaskMove } from '@/hooks/use-mobile-task-move';
 import { useSomedayLists } from '@/hooks/use-tasks';
 import { useTaskColorName } from '@/hooks/use-task-labels';
 import { t } from '@/lib/i18n';
@@ -428,7 +429,20 @@ export function TaskContextMenu({ task, children, ...actions }: Props) {
     );
 }
 
-/** Opens task actions and doubles as the pointer drag handle in Move tasks mode. */
+/**
+ * A stationary touch hold of the "more" button this long starts moving tasks
+ * (F90), like tapping the header's Move tasks button. A hold that moves past
+ * the tolerance (a tap's wobble, a scroll) cancels it.
+ */
+export const MENU_GRIP_LONG_PRESS_MS = 500;
+const MENU_GRIP_HOLD_TOLERANCE_PX = 10;
+
+/**
+ * Opens task actions and doubles as the pointer drag handle in Move tasks
+ * mode. On phones a stationary hold of the plain (non-grip) button turns
+ * move mode on (F90); a tap still opens the menu, and the hold's release
+ * does not. A touch tap on the grip button toggles the menu on release.
+ */
 export function TaskMenuButton({
     task,
     className,
@@ -447,7 +461,26 @@ export function TaskMenuButton({
     const handleShortcut = useMenuShortcuts(MENU_SHORTCUTS);
     const [open, setOpen] = useState(false);
     const belowLg = useIsBelowLg();
+    const { startMovingTasks } = useMobileTaskMove();
     const pointerType = useRef('');
+    // The F90 hold: where a touch press on the plain button started and the
+    // timer that turns move mode on if the finger stays put. In grip mode
+    // the same ref holds the pending tap that toggles the menu on release.
+    const holdStart = useRef<{ x: number; y: number } | null>(null);
+    const holdTimer = useRef<number | undefined>(undefined);
+    // The compat mouse click that a touch release still produces must not
+    // toggle the menu after a fired hold or a grip tap (F90).
+    const suppressClick = useRef(false);
+    const cancelHold = () => {
+        window.clearTimeout(holdTimer.current);
+        holdStart.current = null;
+    };
+    useEffect(
+        () => () => {
+            window.clearTimeout(holdTimer.current);
+        },
+        [],
+    );
     const changeOpen = (nextOpen: boolean) => {
         onOpenChange(nextOpen);
         setOpen(nextOpen);
@@ -460,13 +493,81 @@ export function TaskMenuButton({
                 onPointerDown={(event) => {
                     // Wait for a click so the drag sensor can claim a swipe.
                     pointerType.current = event.pointerType;
+                    suppressClick.current = false;
+                    cancelHold();
                     if (showGrip) {
                         if (event.pointerType === 'mouse') {
                             onGripMouseDown?.(event);
                         }
+                        // Hold off Radix's open-on-press; a touch tap toggles
+                        // the menu on release, since a canceled pointerdown
+                        // yields no click of its own.
                         event.preventDefault();
+                        if (belowLg && event.pointerType === 'touch') {
+                            if (open) {
+                                // Radix's dismiss layer already closes the
+                                // menu on this press; swallow the compat
+                                // click the touch will still produce so it
+                                // cannot reopen it.
+                                suppressClick.current = true;
+                            } else {
+                                holdStart.current = {
+                                    x: event.clientX,
+                                    y: event.clientY,
+                                };
+                            }
+                        }
+                        return;
+                    }
+                    if (open) {
+                        // A press with the menu open closes it, as before.
+                        return;
+                    }
+                    // A stationary touch hold on phones starts move mode
+                    // (F90), like the header's Move tasks button. Radix would
+                    // open the menu on this press, so hold it off; a short
+                    // tap opens it on release instead.
+                    if (belowLg && event.pointerType === 'touch') {
+                        event.preventDefault();
+                        holdStart.current = {
+                            x: event.clientX,
+                            y: event.clientY,
+                        };
+                        holdTimer.current = window.setTimeout(() => {
+                            holdStart.current = null;
+                            suppressClick.current = true;
+                            startMovingTasks();
+                        }, MENU_GRIP_LONG_PRESS_MS);
                     }
                 }}
+                onPointerMove={(event) => {
+                    const start = holdStart.current;
+                    if (
+                        start &&
+                        event.pointerType === 'touch' &&
+                        Math.hypot(
+                            event.clientX - start.x,
+                            event.clientY - start.y,
+                        ) > MENU_GRIP_HOLD_TOLERANCE_PX
+                    ) {
+                        // A swipe or scroll, not a hold.
+                        cancelHold();
+                    }
+                }}
+                onPointerUp={() => {
+                    // A tap: the press was held off, so toggle the menu now.
+                    const wasArmed = holdStart.current !== null;
+                    cancelHold();
+                    if (wasArmed) {
+                        if (showGrip) {
+                            // Swallow the compat click this touch will still
+                            // produce, so it cannot toggle the menu back.
+                            suppressClick.current = true;
+                        }
+                        changeOpen(!open);
+                    }
+                }}
+                onPointerCancel={cancelHold}
             >
                 <Button
                     type="button"
@@ -475,7 +576,17 @@ export function TaskMenuButton({
                     aria-label={t('planner.moreTaskActions', {
                         text: task.text,
                     })}
-                    onClick={showGrip ? () => changeOpen(!open) : undefined}
+                    onClick={() => {
+                        if (suppressClick.current) {
+                            // The tail of a touch hold or grip tap (F90); the
+                            // menu state was already decided on release.
+                            suppressClick.current = false;
+                            return;
+                        }
+                        if (showGrip) {
+                            changeOpen(!open);
+                        }
+                    }}
                     onContextMenu={(event) => {
                         if (belowLg && pointerType.current === 'touch') {
                             event.preventDefault();

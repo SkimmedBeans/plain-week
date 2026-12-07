@@ -152,6 +152,7 @@ export default function PlannerLayout({ children }: { children: ReactNode }) {
             value={{
                 movingTasks,
                 toggleMovingTasks: () => setMovingTasks((moving) => !moving),
+                startMovingTasks: () => setMovingTasks(true),
             }}
         >
             <SyncProvider>
